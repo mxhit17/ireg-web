@@ -1,8 +1,10 @@
 import type {
   Consultation,
   ConsultationMessage,
+  ConsultationExpert,
   ConsultationParty,
   ConsultationService,
+  ConsultationSmeProfile,
   ConsultationStatus,
   MessagePage,
   MessageType,
@@ -56,6 +58,30 @@ function toParty(raw: unknown): ConsultationParty | null {
   return { id: String(raw.id), name: str(raw.name), email: str(raw.email) };
 }
 
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+
+function toSmeProfileSummary(raw: unknown): ConsultationSmeProfile | null {
+  if (!isObj(raw)) return null;
+  const years = raw.years_of_experience;
+  return {
+    headline: str(raw.headline) ?? "Consultation expert",
+    bio: str(raw.bio),
+    yearsOfExperience: years === null || years === undefined ? null : num(years),
+    qualifications: strings(raw.qualifications),
+    specializations: strings(raw.specializations),
+    languages: strings(raw.languages),
+    city: str(raw.city),
+    state: str(raw.state),
+    isVerified: raw.verification_status === "VERIFIED",
+  };
+}
+
+function toExpert(raw: unknown): ConsultationExpert | null {
+  const p = toParty(raw);
+  if (!p || !isObj(raw)) return null;
+  return { ...p, profileImageUrl: str(raw.profile_image_url), profile: toSmeProfileSummary(raw.sme_profiles) };
+}
+
 export function toConsultation(raw: unknown): Consultation | null {
   if (!isObj(raw) || !raw.id) return null;
   const createdAt = String(raw.created_at ?? raw.booked_at ?? "");
@@ -68,7 +94,7 @@ export function toConsultation(raw: unknown): Consultation | null {
     serviceId: String(raw.service_id ?? ""),
     user: toParty(raw.users_consultations_user_idTousers),
     userId: String(raw.user_id ?? ""),
-    sme: toParty(raw.users_consultations_sme_idTousers),
+    sme: toExpert(raw.users_consultations_sme_idTousers),
     smeId: str(raw.sme_id),
     bookedAt: String(raw.booked_at ?? createdAt),
     startedAt: str(raw.started_at),
@@ -122,9 +148,13 @@ export async function getConsultationService(id: string): Promise<ConsultationSe
 // Bookings (signed-in user)
 // ---------------------------------------------------------------------------
 
-/** POST consultations { service_id } → a PENDING_PAYMENT consultation at the service's price. */
-export async function bookConsultation(serviceId: string): Promise<Consultation> {
-  const c = toConsultation(unwrap(await api.post<unknown>("consultations", { service_id: serviceId })));
+/**
+ * POST consultations { service_id, sme_id? } → a PENDING_PAYMENT consultation at the service's price.
+ * With `sme_id` (an expert who offers this service) it goes straight to ASSIGNED once paid.
+ */
+export async function bookConsultation(serviceId: string, smeId?: string | null): Promise<Consultation> {
+  const body = smeId ? { service_id: serviceId, sme_id: smeId } : { service_id: serviceId };
+  const c = toConsultation(unwrap(await api.post<unknown>("consultations", body)));
   if (!c) throw new Error("Couldn't create the booking.");
   return c;
 }
@@ -254,14 +284,29 @@ export const getSmeCompletedConsultations = (page = 1) => listPage("sme/consulta
 function toSme(raw: unknown): SmeOption | null {
   const p = toParty(raw);
   if (!p || !isObj(raw)) return null;
-  return { ...p, phone: str(raw.phone), profileImageUrl: str(raw.profile_image_url) };
+  const profile = isObj(raw.sme_profiles) ? raw.sme_profiles : null;
+  const vs = profile?.verification_status;
+  return {
+    ...p,
+    phone: str(raw.phone),
+    profileImageUrl: str(raw.profile_image_url),
+    headline: str(profile?.headline),
+    verificationStatus: vs === "PENDING" || vs === "VERIFIED" || vs === "SUSPENDED" ? vs : null,
+    isAcceptingConsultations: profile?.is_accepting_consultations !== false,
+  };
 }
 
-/** Admin: every active SME (all pages, A–Z) for the assign picker. */
-export async function getSmes(): Promise<SmeOption[]> {
+/**
+ * Admin: active SMEs (all pages, A–Z) for the assign picker. With `serviceId`, only experts who
+ * offer that service and aren't suspended — the API rejects anyone else.
+ */
+export async function getSmes(serviceId?: string): Promise<SmeOption[]> {
   const all: SmeOption[] = [];
   for (let page = 1; page <= 10; page++) {
-    const res = toPaged(await api.get<unknown>("admin/consultations/smes", { query: { page, limit: 100 } }), toSme);
+    const res = toPaged(
+      await api.get<unknown>("admin/consultations/smes", { query: { page, limit: 100, service_id: serviceId } }),
+      toSme,
+    );
     all.push(...res.items);
     if (!res.hasNextPage) break;
   }

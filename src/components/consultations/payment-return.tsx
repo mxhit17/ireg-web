@@ -62,9 +62,13 @@ export function PaymentReturn() {
   if (paid) {
     return (
       <Shell icon={<CheckCircle2 className="size-10 text-emerald-600" />} title="Payment successful">
-        <p>Your booking is confirmed. An expert will connect with you within 24–48 hours.</p>
+        <p>
+          {status.data?.status === "ASSIGNED"
+            ? "Your booking is confirmed and your chat with the expert is open. Send your question to get started."
+            : "Your booking is confirmed. An expert will connect with you within 24–48 hours."}
+        </p>
         <Button asChild>
-          <Link href={`/consultations/${id}`}>Go to your consultation</Link>
+          <Link href={`/consultations/${id}`}>{status.data?.status === "ASSIGNED" ? "Open the chat" : "Go to your consultation"}</Link>
         </Button>
       </Shell>
     );
