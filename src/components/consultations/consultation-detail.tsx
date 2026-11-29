@@ -6,6 +6,7 @@ import { AlertCircle, ArrowLeft, Clock, Loader2, Lock, ShieldCheck, UserRoundSea
 import { AssignExpert, CompleteConsultation } from "@/components/consultations/admin-actions";
 import { ChatPanel } from "@/components/consultations/chat-panel";
 import { ServiceIcon, StatusBadge } from "@/components/consultations/consultation-bits";
+import { type ExpertView, ExpertProfile } from "@/components/smes/expert-profile";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -251,6 +252,13 @@ function Sidebar({ consultation: c, viewer, isAdminUser }: { consultation: Consu
         </ol>
       </Card>
 
+      {viewer !== "sme" && c.sme?.profile && (
+        <Card className="grid gap-3 p-5">
+          <p className="text-xs font-semibold text-muted-foreground">{viewer === "user" ? "Your expert" : "Expert"}</p>
+          <ExpertProfile expert={expertView(c)!} />
+        </Card>
+      )}
+
       {showAdminTools && (c.status === "PAID" || c.status === "ASSIGNED" || c.status === "ONGOING") && (
         <Card className="grid gap-4 border-dashed p-5">
           <p className="flex items-center gap-2 text-sm font-bold">
@@ -262,6 +270,13 @@ function Sidebar({ consultation: c, viewer, isAdminUser }: { consultation: Consu
       )}
     </aside>
   );
+}
+
+/** The consultation's expert in the shape the shared profile card uses. */
+function expertView(c: Consultation): ExpertView | null {
+  const sme = c.sme;
+  if (!sme?.profile) return null;
+  return { id: sme.id, name: sme.name, profileImageUrl: sme.profileImageUrl, ...sme.profile };
 }
 
 function Row({ term, value }: { term: string; value: React.ReactNode }) {

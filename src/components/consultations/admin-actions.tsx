@@ -10,10 +10,11 @@ import type { Consultation } from "@/types/consultation";
 
 /**
  * Admin: assign (or reassign) an expert — POST admin/consultations/:id/assign { sme_id }, picking
- * from GET admin/consultations/smes. `compact` is the one-line version used in the queue.
+ * from GET admin/consultations/smes?service_id, so only experts who offer this consultation's
+ * service are listed. `compact` is the one-line version used in the queue.
  */
 export function AssignExpert({ consultation: c, compact = false }: { consultation: Consultation; compact?: boolean }) {
-  const smes = useSmes();
+  const smes = useSmes(c.serviceId || undefined);
   const assign = useAssignConsultation(c.id);
   const [smeId, setSmeId] = useState(c.smeId ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -45,12 +46,20 @@ export function AssignExpert({ consultation: c, compact = false }: { consultatio
       )}
     >
       <option value="">
-        {smes.isPending ? "Loading experts…" : smes.isError ? "Couldn't load experts" : list.length ? "Choose an expert" : "No experts yet"}
+        {smes.isPending
+          ? "Loading experts…"
+          : smes.isError
+            ? "Couldn't load experts"
+            : list.length
+              ? "Choose an expert"
+              : `No experts offer ${c.service?.name ?? "this service"} yet`}
       </option>
       {list.map((s) => (
         <option key={s.id} value={s.id}>
           {s.name ?? s.email ?? "Unnamed expert"}
-          {s.name && s.email ? ` · ${s.email}` : ""}
+          {s.headline ? ` · ${s.headline}` : s.name && s.email ? ` · ${s.email}` : ""}
+          {s.verificationStatus === "PENDING" ? " (not verified yet)" : ""}
+          {s.verificationStatus === "VERIFIED" && !s.isAcceptingConsultations ? " (paused bookings)" : ""}
         </option>
       ))}
     </select>

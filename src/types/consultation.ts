@@ -31,10 +31,31 @@ export interface ConsultationParty {
   email: string | null;
 }
 
+/** The assigned/chosen expert's public profile, embedded in a consultation. */
+export interface ConsultationSmeProfile {
+  headline: string;
+  bio: string | null;
+  yearsOfExperience: number | null;
+  qualifications: string[];
+  specializations: string[];
+  languages: string[];
+  city: string | null;
+  state: string | null;
+  isVerified: boolean;
+}
+
+export interface ConsultationExpert extends ConsultationParty {
+  profileImageUrl: string | null;
+  profile: ConsultationSmeProfile | null;
+}
+
 /** GET admin/consultations/smes — experts an admin can assign. */
 export interface SmeOption extends ConsultationParty {
   phone: string | null;
   profileImageUrl: string | null;
+  headline: string | null;
+  verificationStatus: "PENDING" | "VERIFIED" | "SUSPENDED" | null;
+  isAcceptingConsultations: boolean;
 }
 
 /** Backend `paginate()` → `{ data, meta }`. */
@@ -55,7 +76,7 @@ export interface Consultation {
   serviceId: string;
   user: ConsultationParty | null;
   userId: string;
-  sme: ConsultationParty | null;
+  sme: ConsultationExpert | null;
   smeId: string | null;
   bookedAt: string;
   startedAt: string | null;

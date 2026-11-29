@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { AlertCircle, ChevronRight, Inbox, Loader2, MessageSquare } from "lucide-react";
+import { AlertCircle, ChevronRight, Inbox, Loader2, MessageSquare, UserCog } from "lucide-react";
 
 import { AssignExpert } from "@/components/consultations/admin-actions";
 import { ServiceIcon, StatusBadge } from "@/components/consultations/consultation-bits";
@@ -38,11 +38,19 @@ export function AdminConsultations() {
 
   return (
     <div className="mx-auto grid max-w-5xl grid-cols-1 gap-6">
-      <div>
-        <h1 className="text-2xl font-extrabold tracking-tight">Manage consultations</h1>
-        <p className="mt-1 text-[15px] text-muted-foreground">
-          Assign an expert as soon as a booking is paid — clients expect a reply within 24–48 hours.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight">Manage consultations</h1>
+          <p className="mt-1 text-[15px] text-muted-foreground">
+            Most clients pick their expert at checkout. Assign one to any paid booking that has none — clients expect a reply
+            within 24–48 hours.
+          </p>
+        </div>
+        <Button asChild variant="outline">
+          <Link href="/admin/smes">
+            <UserCog /> Manage experts
+          </Link>
+        </Button>
       </div>
 
       <div role="tablist" aria-label="Consultations" className="flex gap-1 border-b border-border">

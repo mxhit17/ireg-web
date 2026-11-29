@@ -34,7 +34,7 @@ export const consultKeys = {
   service: (id: string) => ["consultations", "services", id] as const,
   mine: ["consultations", "mine"] as const,
   list: (scope: ListScope) => ["consultations", "list", scope] as const,
-  smes: ["consultations", "smes"] as const,
+  smes: (serviceId?: string) => ["consultations", "smes", serviceId ?? "all"] as const,
   detail: (id: string) => ["consultations", "detail", id] as const,
   latestMessages: (id: string) => ["consultations", "detail", id, "messages"] as const,
 };
@@ -87,9 +87,14 @@ export function useConsultationList(scope: ListScope, enabled = true) {
   return { ...query, items, total: query.data?.pages[0]?.totalItems ?? 0 };
 }
 
-/** Admin: all active SMEs for the assign picker. */
-export function useSmes(enabled = true) {
-  return useQuery({ queryKey: consultKeys.smes, queryFn: getSmes, enabled, staleTime: 5 * 60 * 1000 });
+/** Admin: SMEs for the assign picker — only those offering `serviceId` when given. */
+export function useSmes(serviceId?: string, enabled = true) {
+  return useQuery({
+    queryKey: consultKeys.smes(serviceId),
+    queryFn: () => getSmes(serviceId),
+    enabled,
+    staleTime: 5 * 60 * 1000,
+  });
 }
 
 /**
@@ -122,8 +127,8 @@ async function payFor(consultationId: string): Promise<"redirected" | "paid"> {
 export function useBookConsultation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ serviceId, note }: { serviceId: string; note: string }) => {
-      const consultation = await bookConsultation(serviceId);
+    mutationFn: async ({ serviceId, smeId, note }: { serviceId: string; smeId?: string | null; note: string }) => {
+      const consultation = await bookConsultation(serviceId, smeId);
       bookingNotes.set(consultation.id, note);
       qc.invalidateQueries({ queryKey: consultKeys.mine });
       try {

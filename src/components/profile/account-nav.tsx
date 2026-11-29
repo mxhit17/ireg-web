@@ -8,18 +8,20 @@ import {
   ChevronRight,
   ClipboardCheck,
   FileClock,
+  IdCard,
   Loader2,
   LogOut,
   MessageSquareText,
   MessagesSquare,
   ShieldCheck,
+  UserCog,
   UserRound,
   type LucideIcon,
 } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
 import { useCurrentUser, useLogout } from "@/hooks/use-auth";
-import { isAdmin } from "@/lib/api/normalize";
+import { isAdmin, isSme } from "@/lib/api/normalize";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -42,8 +44,12 @@ const ITEMS: NavItem[] = [
 const ADMIN_ITEMS: NavItem[] = [
   { label: "Review project requests", icon: ClipboardCheck, href: "/admin/project-requests" },
   { label: "Manage consultations", icon: ShieldCheck, href: "/admin/consultations" },
+  { label: "Manage experts", icon: UserCog, href: "/admin/smes" },
   { label: "Feedback responses", icon: MessagesSquare, href: "/admin/feedback" },
 ];
+
+/** SMEs edit the profile users see at checkout. */
+const SME_ITEMS: NavItem[] = [{ label: "Expert profile", icon: IdCard, href: "/profile/expert" }];
 
 const rowClass =
   "flex h-14 w-full items-center gap-3 px-5 text-[15px] transition-colors outline-none focus-visible:bg-secondary";
@@ -52,7 +58,13 @@ export function AccountNav({ className }: { className?: string }) {
   const pathname = usePathname();
   const logout = useLogout();
   const user = useCurrentUser();
-  const items = isAdmin(user) ? [...ITEMS.slice(0, 3), ...ADMIN_ITEMS, ...ITEMS.slice(3)] : ITEMS;
+  const items = [
+    ...ITEMS.slice(0, 1),
+    ...(isSme(user) ? SME_ITEMS : []),
+    ...ITEMS.slice(1, 3),
+    ...(isAdmin(user) ? ADMIN_ITEMS : []),
+    ...ITEMS.slice(3),
+  ];
 
   return (
     <Card className={cn("overflow-hidden py-1", className)}>

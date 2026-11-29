@@ -2,31 +2,40 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { AlertCircle, ArrowLeft, Loader2, Lock } from "lucide-react";
+import { useEffect, useState } from "react";
+import { AlertCircle, ArrowLeft, Loader2, Lock, RotateCw } from "lucide-react";
 import { toast } from "sonner";
 
-import { FormField } from "@/components/auth/form-field";
+import { FormAlert, FormField } from "@/components/auth/form-field";
 import { ServiceIcon, withArticle } from "@/components/consultations/consultation-bits";
+import { ExpertAvatar, ExpertPicker, VerifiedMark } from "@/components/smes/expert-profile";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBookConsultation, useConsultationService } from "@/hooks/use-consultations";
 import { useProfile, useUpdateProfile } from "@/hooks/use-profile";
+import { useServiceSmes } from "@/hooks/use-smes";
 import { isApiError } from "@/lib/api/errors";
 import { formatPrice } from "@/lib/consultation-status";
 import { normalizeIndianMobile } from "@/lib/validation/profile";
 
 const NOTE_MAX = 2000;
 
-/** Figma "book-consultation": "Consult a chartered accountant", doubts box, "Pay Rs. 500/-". */
+/**
+ * Figma "book-consultation": "Consult a chartered accountant", doubts box, "Pay Rs. 500/-" — plus
+ * "Choose your expert": only verified experts who offer this service are listed (GET
+ * consultation-services/:id/smes), so a Lawyer can't be picked for a CA consultation.
+ */
 export function BookConsultation({ serviceId }: { serviceId: string }) {
   const router = useRouter();
   const service = useConsultationService(serviceId);
   const profile = useProfile();
   const updateProfile = useUpdateProfile();
   const book = useBookConsultation();
+  const experts = useServiceSmes(serviceId);
+  const [smeId, setSmeId] = useState<string | null>(null);
+  const [smeError, setSmeError] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [phone, setPhone] = useState("");
   const [phoneError, setPhoneError] = useState<string | null>(null);
@@ -35,10 +44,26 @@ export function BookConsultation({ serviceId }: { serviceId: string }) {
   // Cashfree needs the buyer's mobile number; ask only if the profile doesn't have a valid one.
   const needsPhone = profile.isSuccess && !normalizeIndianMobile(profile.data.phone ?? "");
   const busy = book.isPending || updateProfile.isPending || leaving;
+  const expertList = experts.data ?? [];
+  // Pick is required whenever there's someone to pick; with nobody available an admin matches later.
+  const mustChoose = expertList.length > 0;
+  const chosen = expertList.find((e) => e.id === smeId) ?? null;
+
+  // One expert: choose them for the user. A chosen expert who disappears (paused, suspended) is cleared.
+  useEffect(() => {
+    if (!experts.data) return;
+    if (experts.data.length === 1 && !smeId) setSmeId(experts.data[0].id);
+    else if (smeId && !experts.data.some((e) => e.id === smeId)) setSmeId(null);
+  }, [experts.data, smeId]);
 
   async function pay() {
     if (!service.data) return;
     if (note.length > NOTE_MAX) return;
+    if (mustChoose && !chosen) {
+      setSmeError("Choose an expert to continue");
+      document.getElementById("book-experts")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
     if (needsPhone) {
       const normalized = normalizeIndianMobile(phone);
       if (!normalized) {
@@ -54,7 +79,7 @@ export function BookConsultation({ serviceId }: { serviceId: string }) {
       }
     }
     book.mutate(
-      { serviceId, note },
+      { serviceId, smeId: chosen?.id ?? null, note },
       {
         onSuccess: ({ consultation, result }) => {
           if (result === "paid") router.push(`/consultations/${consultation.id}`);
@@ -63,6 +88,8 @@ export function BookConsultation({ serviceId }: { serviceId: string }) {
         onError: (err) => {
           const id = (err as { consultationId?: string }).consultationId;
           toast.error(err instanceof Error ? err.message : "Couldn't start the payment.");
+          // e.g. the expert just paused bookings — refresh who's available.
+          if (!id) void experts.refetch();
           // The booking was created — continue (and retry payment) from its page.
           if (id) router.push(`/consultations/${id}`);
         },
@@ -116,10 +143,56 @@ export function BookConsultation({ serviceId }: { serviceId: string }) {
           }}
           className="grid content-start gap-5 rounded-2xl border border-border bg-white p-5 sm:p-6"
         >
+          <section id="book-experts" aria-labelledby="book-experts-title" className="grid scroll-mt-24 gap-3">
+            <div>
+              <h2 id="book-experts-title" className="text-sm font-semibold">
+                Choose your expert
+              </h2>
+              <p className="text-[13px] text-muted-foreground">Verified {s.name.toLowerCase()} experts. Your chat opens with them once you pay.</p>
+            </div>
+            {experts.isPending ? (
+              <div className="grid gap-3">
+                <Skeleton className="h-28 rounded-2xl" />
+                <Skeleton className="h-28 rounded-2xl" />
+              </div>
+            ) : experts.isError ? (
+              <FormAlert>
+                <span className="flex flex-wrap items-center justify-between gap-2">
+                  Couldn&apos;t load the experts.
+                  <button type="button" onClick={() => experts.refetch()} className="inline-flex cursor-pointer items-center gap-1 font-semibold underline">
+                    <RotateCw className="size-3.5" /> Try again
+                  </button>
+                </span>
+              </FormAlert>
+            ) : expertList.length === 0 ? (
+              <FormAlert tone="info">
+                No {s.name.toLowerCase()} experts are free to pick right now. You can still book — we&apos;ll match you with one
+                within 24–48 hours of payment.
+              </FormAlert>
+            ) : (
+              <>
+                <ExpertPicker
+                  experts={expertList}
+                  value={smeId}
+                  invalid={!!smeError}
+                  onChange={(id) => {
+                    setSmeId(id);
+                    setSmeError(null);
+                  }}
+                />
+                {smeError && (
+                  <p role="alert" className="text-[13px] font-medium text-destructive">
+                    {smeError}
+                  </p>
+                )}
+              </>
+            )}
+          </section>
+
           <FormField
             id="book-note"
             label="Your question"
-            hint={`Ready to send as your first message once your expert joins · ${note.length}/${NOTE_MAX}`}
+            hint={`Ready to send as your first message once the chat opens · ${note.length}/${NOTE_MAX}`}
             error={note.length > NOTE_MAX ? `Keep it under ${NOTE_MAX} characters` : undefined}
           >
             <textarea
@@ -155,7 +228,7 @@ export function BookConsultation({ serviceId }: { serviceId: string }) {
             </FormField>
           )}
 
-          <Button type="submit" size="lg" disabled={busy || profile.isPending} className="w-full">
+          <Button type="submit" size="lg" disabled={busy || profile.isPending || experts.isPending} className="w-full">
             {busy && <Loader2 className="animate-spin" />}
             {leaving ? "Opening payment…" : `Pay ${price}`}
           </Button>
@@ -173,12 +246,32 @@ export function BookConsultation({ serviceId }: { serviceId: string }) {
             </div>
           </div>
           {s.description && <p className="text-sm text-slate-600">{s.description}</p>}
+          {chosen && (
+            <div className="grid gap-2 border-t border-border pt-4">
+              <p className="text-xs font-semibold text-muted-foreground">Your expert</p>
+              <div className="flex items-center gap-3">
+                <ExpertAvatar expert={chosen} className="size-10 text-sm" />
+                <div className="min-w-0">
+                  <p className="flex flex-wrap items-center gap-x-2 text-sm font-bold">
+                    {chosen.name ?? "Expert"} {chosen.isVerified && <VerifiedMark />}
+                  </p>
+                  <p className="truncate text-[13px] text-muted-foreground">{chosen.headline}</p>
+                </div>
+              </div>
+            </div>
+          )}
           <ol className="grid gap-3 border-t border-border pt-4 text-sm">
-            {[
-              ["Pay securely", "Your booking is confirmed once the payment goes through."],
-              ["Get matched", "An expert connects with you within 24–48 hours."],
-              ["Chat", `Ask anything — the chat stays open for ${s.durationDays} days.`],
-            ].map(([title, body], i) => (
+            {(chosen
+              ? [
+                  ["Pay securely", "Your booking is confirmed once the payment goes through."],
+                  [`Chat with ${chosen.name ?? "your expert"}`, `The chat opens right after payment and stays open for ${s.durationDays} days.`],
+                ]
+              : [
+                  ["Pay securely", "Your booking is confirmed once the payment goes through."],
+                  ["Get matched", "An expert connects with you within 24–48 hours."],
+                  ["Chat", `Ask anything — the chat stays open for ${s.durationDays} days.`],
+                ]
+            ).map(([title, body], i) => (
               <li key={title} className="flex gap-3">
                 <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary">
                   {i + 1}
