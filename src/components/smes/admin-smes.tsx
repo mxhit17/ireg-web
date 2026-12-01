@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAdminServices } from "@/hooks/use-admin-services";
 import { useAdminSmes } from "@/hooks/use-smes";
 import { isApiError } from "@/lib/api/errors";
 import { cn } from "@/lib/utils";
@@ -22,9 +23,14 @@ const FILTERS: { value: SmeVerificationStatus | "ALL"; label: string }[] = [
   { value: "SUSPENDED", label: "Suspended" },
 ];
 
-/** Admin: every expert (GET admin/smes), filterable by verification status, searchable by name/email. */
-export function AdminSmes() {
+/**
+ * Admin: every expert (GET admin/smes), filterable by verification status and service,
+ * searchable by name/email. `initialServiceId` comes from `?service=` (service page link).
+ */
+export function AdminSmes({ initialServiceId }: { initialServiceId?: string }) {
   const [status, setStatus] = useState<SmeVerificationStatus | "ALL">("ALL");
+  const [serviceId, setServiceId] = useState(initialServiceId ?? "");
+  const services = useAdminServices();
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
   useEffect(() => {
@@ -32,7 +38,12 @@ export function AdminSmes() {
     return () => clearTimeout(t);
   }, [search]);
 
-  const list = useAdminSmes({ status: status === "ALL" ? undefined : status, q: q || undefined });
+  const list = useAdminSmes({
+    status: status === "ALL" ? undefined : status,
+    serviceId: serviceId || undefined,
+    q: q || undefined,
+  });
+  const filtered = !!q || status !== "ALL" || !!serviceId;
 
   return (
     <div className="mx-auto grid max-w-5xl grid-cols-1 gap-6">
@@ -67,6 +78,20 @@ export function AdminSmes() {
             </button>
           ))}
         </div>
+        <select
+          value={serviceId}
+          onChange={(e) => setServiceId(e.target.value)}
+          aria-label="Filter by service"
+          className="h-9 cursor-pointer rounded-full border border-border bg-white px-3.5 text-sm font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"
+        >
+          <option value="">All services</option>
+          {(services.data ?? []).map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+              {s.isActive ? "" : " (hidden)"}
+            </option>
+          ))}
+        </select>
         <div className="relative ml-auto w-full sm:w-72">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle-foreground" aria-hidden />
           <Input
@@ -97,9 +122,9 @@ export function AdminSmes() {
       ) : list.items.length === 0 ? (
         <Card className="flex flex-col items-center gap-3 px-6 py-14 text-center">
           <Users className="size-8 text-subtle-foreground" />
-          <p className="text-lg font-bold">{q || status !== "ALL" ? "No experts match" : "No experts yet"}</p>
+          <p className="text-lg font-bold">{filtered ? "No experts match" : "No experts yet"}</p>
           <p className="text-sm text-muted-foreground">
-            {q || status !== "ALL" ? "Try another filter or search." : "Add an expert from an existing IREG account to get started."}
+            {filtered ? "Try another filter or search." : "Add an expert from an existing IREG account to get started."}
           </p>
         </Card>
       ) : (

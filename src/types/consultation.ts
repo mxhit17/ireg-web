@@ -117,3 +117,29 @@ export interface PaymentStatus {
   status: ConsultationStatus;
   orderStatus: string | null;
 }
+
+/** GET admin/consultation-services — every service, with counts. */
+export interface AdminConsultationService extends ConsultationService {
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  stats: {
+    /** Experts linked to this service (any status). */
+    experts: number;
+    /** Of those, verified — i.e. shown at checkout. */
+    verifiedExperts: number;
+    consultations: number;
+    /** PENDING_PAYMENT, PAID, ASSIGNED or ONGOING. */
+    openConsultations: number;
+  };
+}
+
+/** Body for POST/PATCH admin/consultation-services. */
+export interface ConsultationServiceInput {
+  name?: string;
+  slug?: string;
+  description?: string | null;
+  price?: number;
+  durationDays?: number;
+  isActive?: boolean;
+}

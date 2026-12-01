@@ -9,6 +9,7 @@ import {
   ClipboardCheck,
   FileClock,
   IdCard,
+  LayoutGrid,
   Loader2,
   LogOut,
   MessageSquareText,
@@ -45,6 +46,7 @@ const ADMIN_ITEMS: NavItem[] = [
   { label: "Review project requests", icon: ClipboardCheck, href: "/admin/project-requests" },
   { label: "Manage consultations", icon: ShieldCheck, href: "/admin/consultations" },
   { label: "Manage experts", icon: UserCog, href: "/admin/smes" },
+  { label: "Manage services", icon: LayoutGrid, href: "/admin/services" },
   { label: "Feedback responses", icon: MessagesSquare, href: "/admin/feedback" },
 ];
 

@@ -5,10 +5,12 @@ import { AdminSmes } from "@/components/smes/admin-smes";
 
 export const metadata: Metadata = { title: "Experts" };
 
-export default function AdminSmesPage() {
+export default async function AdminSmesPage({ searchParams }: { searchParams: Promise<{ service?: string | string[] }> }) {
+  const { service } = await searchParams;
   return (
     <AdminGate message="Only admins can manage experts." backHref="/consultations" backLabel="Back to Consultation">
-      <AdminSmes />
+      {/* key: a different ?service= starts a fresh filter */}
+      <AdminSmes key={typeof service === "string" ? service : "all"} initialServiceId={typeof service === "string" ? service : undefined} />
     </AdminGate>
   );
 }

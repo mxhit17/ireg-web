@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { AlertCircle, ChevronRight, Inbox, Loader2, MessageSquare, UserCog } from "lucide-react";
+import { AlertCircle, ChevronRight, Inbox, LayoutGrid, Loader2, MessageSquare, UserCog } from "lucide-react";
 
 import { AssignExpert } from "@/components/consultations/admin-actions";
 import { ServiceIcon, StatusBadge } from "@/components/consultations/consultation-bits";
@@ -46,11 +46,18 @@ export function AdminConsultations() {
             within 24–48 hours.
           </p>
         </div>
-        <Button asChild variant="outline">
-          <Link href="/admin/smes">
-            <UserCog /> Manage experts
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link href="/admin/services">
+              <LayoutGrid /> Services
+            </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/admin/smes">
+              <UserCog /> Experts
+            </Link>
+          </Button>
+        </div>
       </div>
 
       <div role="tablist" aria-label="Consultations" className="flex gap-1 border-b border-border">

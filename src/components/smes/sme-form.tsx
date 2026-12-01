@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useConsultationServices } from "@/hooks/use-consultations";
+import { useAdminServices } from "@/hooks/use-admin-services";
 import { cn } from "@/lib/utils";
 import type { SmeAdminProfile, SmeInput } from "@/types/sme";
 
@@ -94,7 +94,7 @@ export function SmeForm({
   onSubmit: (email: string, input: SmeInput) => void;
 }) {
   const create = !profile;
-  const services = useConsultationServices();
+  const services = useAdminServices();
   const [v, setV] = useState<Values>(() => fromProfile(profile));
   const [errors, setErrors] = useState<Errors>({});
   const set = <K extends keyof Values>(k: K, value: Values[K]) => {
@@ -102,11 +102,8 @@ export function SmeForm({
     setErrors((p) => ({ ...p, [k]: undefined }));
   };
 
-  // Services that are inactive now but still attached stay visible so they can be removed.
-  const serviceOptions = [
-    ...(services.data ?? []).map((s) => ({ id: s.id, name: s.name })),
-    ...(profile?.services ?? []).filter((s) => !services.data?.some((a) => a.id === s.id)).map((s) => ({ id: s.id, name: `${s.name} (inactive)` })),
-  ];
+  // Hidden services are listed too, so experts can be lined up before a service goes live.
+  const serviceOptions = (services.data ?? []).map((s) => ({ id: s.id, name: s.isActive ? s.name : `${s.name} (hidden)` }));
 
   function submit() {
     const e = validate(v, create);
