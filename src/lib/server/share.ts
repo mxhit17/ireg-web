@@ -30,16 +30,19 @@ export async function getSiteUrl(): Promise<URL> {
   const configured = process.env.NEXT_PUBLIC_SITE_URL ?? process.env.SITE_URL;
   if (configured) {
     try {
-      return new URL(configured);
+      const url = new URL(configured);
+      if (url.protocol === "http:" && !/^(localhost|127\.)/.test(url.hostname)) url.protocol = "https:";
+      return url;
     } catch {
       /* fall through */
     }
   }
   const h = await headers();
   const host = h.get("x-forwarded-host")?.split(",")[0]?.trim() || h.get("host") || "localhost:3000";
-  const proto =
-    h.get("x-forwarded-proto")?.split(",")[0]?.trim() || (/^(localhost|127\.|\[::1\])/.test(host) ? "http" : "https");
-  return new URL(`${proto}://${host}`);
+  // Always https outside local dev: WhatsApp ignores http:// preview images, and some proxies
+  // report the internal hop as "http".
+  const local = /^(localhost|127\.|\[::1\]|0\.0\.0\.0)/.test(host);
+  return new URL(`${local ? "http" : "https"}://${host}`);
 }
 
 /** Public backend GET for metadata: cached for 5 minutes, gives up after 4 s (a preview must never hang). */
@@ -85,7 +88,8 @@ export function previewPhoto(url: string | null | undefined): string | null {
   if (!url || !/^https?:\/\//i.test(url)) return null;
   const m = url.match(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(.*)$/i);
   if (!m) return url;
-  return `${m[1]}c_fill,g_auto,w_1200,h_630,q_auto:good,f_jpg/${m[2]}`;
+  // q_auto:eco keeps a 1200×630 photo around 60–150 KB — well inside WhatsApp's limit.
+  return `${m[1]}c_fill,g_auto,w_1200,h_630,q_auto:eco,f_jpg/${m[2]}`;
 }
 
 /** Our branded 1200×630 card (src/app/api/og/route.tsx) for pages without a photo. */
@@ -126,7 +130,8 @@ export function shareMetadata({
   type?: "website" | "article";
   publishedTime?: string | null;
 }): Metadata {
-  const images = [{ url: image, width: 1200, height: 630, alt: imageAlt }];
+  const type_ = image.startsWith("/api/og") ? "image/png" : "image/jpeg";
+  const images = [{ url: image, width: 1200, height: 630, alt: imageAlt, type: type_ }];
   return {
     title,
     description,
