@@ -1,11 +1,12 @@
 "use client";
 
-import { queryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import {
   getPopularProjects,
   getProjectById,
   getProjectRatings,
+  getProjectSuggestions,
   getTopDiscussions,
   searchProjects,
   type SearchParams,
@@ -16,6 +17,7 @@ export const PAGE_SIZE = 12;
 export const projectKeys = {
   all: ["projects"] as const,
   search: (params: SearchParams) => [...projectKeys.all, "search", params] as const,
+  suggestions: (q: string) => [...projectKeys.all, "suggestions", q.toLowerCase()] as const,
   detail: (id: string) => [...projectKeys.all, id] as const,
   ratings: (id: string) => [...projectKeys.all, id, "ratings"] as const,
   topDiscussions: (id: string) => [...projectKeys.all, id, "top-discussions"] as const,
@@ -68,5 +70,21 @@ export function useTopPopularProjects(count = 10) {
     queryKey: ["projects", "popular-top", count] as const,
     queryFn: () => getPopularProjects({ limit: count }).then((p) => p.items),
     staleTime: 5 * 60 * 1000,
+  });
+}
+
+/**
+ * Type-ahead for the search bar. Pass the debounced text; while the next result loads the
+ * previous list stays up so the dropdown doesn't flicker. Cached briefly per query.
+ */
+export function useProjectSuggestions(q: string, enabled = true) {
+  const term = q.trim();
+  return useQuery({
+    queryKey: projectKeys.suggestions(term),
+    queryFn: ({ signal }) => getProjectSuggestions(term, signal),
+    enabled: enabled && term.length > 0,
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+    retry: false,
   });
 }

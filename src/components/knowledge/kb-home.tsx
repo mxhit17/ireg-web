@@ -7,7 +7,6 @@ import { AlertCircle, ChevronRight, FilePen, FolderPlus, LibraryBig, Plus, Searc
 
 import { CategoryDialog } from "@/components/knowledge/category-dialog";
 import { CategoryIcon } from "@/components/knowledge/category-icon";
-import { LevelBadge } from "@/components/knowledge/level-badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -205,10 +204,7 @@ function SearchResults({ q }: { q: string }) {
               href={`/knowledge-base/${t.category?.slug ?? "_"}/${t.slug}`}
               className="grid gap-1 rounded-2xl border border-border bg-white p-4 outline-none hover:border-slate-300 hover:shadow-md focus-visible:ring-[3px] focus-visible:ring-ring/40"
             >
-              <div className="flex flex-wrap items-center gap-2">
-                <LevelBadge level={t.level} />
-                {t.category && <span className="text-xs font-semibold text-muted-foreground">{t.category.name}</span>}
-              </div>
+              {t.category && <span className="text-xs font-semibold text-muted-foreground">{t.category.name}</span>}
               <p className="font-bold">{t.title}</p>
               <p className="line-clamp-2 text-[13px] text-slate-600">{t.simpleExplanation ?? t.definition}</p>
             </Link>

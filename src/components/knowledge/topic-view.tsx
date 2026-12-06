@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { AlertCircle, ArrowLeft, ArrowRight, ChevronRight, PencilLine } from "lucide-react";
 
-import { LevelBadge } from "@/components/knowledge/level-badge";
 import { TopicContent } from "@/components/knowledge/topic-content";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -84,7 +83,6 @@ export function TopicView({ categorySlug, topicSlug }: { categorySlug: string; t
 
             <TopicContent
               title={topic.data.title}
-              level={topic.data.level}
               tags={topic.data.tags}
               categoryName={catName || null}
               definition={topic.data.definition}
@@ -121,7 +119,6 @@ export function TopicView({ categorySlug, topicSlug }: { categorySlug: string; t
                           )}
                         >
                           <span className="line-clamp-2">{t.title}</span>
-                          <LevelBadge level={t.level} />
                         </Link>
                       </li>
                     );

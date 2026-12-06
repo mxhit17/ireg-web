@@ -6,6 +6,7 @@ import { AlertCircle, Loader2 } from "lucide-react";
 
 import { ProfileShell } from "@/components/profile/profile-shell";
 import { ProfileDetailsForm } from "@/components/profile/profile-details-form";
+import { DisclaimerNotice } from "@/components/profile/services-disclaimer";
 import { ProfileSummary } from "@/components/profile/profile-summary";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -53,6 +54,7 @@ export function ProfileView() {
           <>
             <ProfileSummary user={profile.data} />
             <ProfileDetailsForm user={profile.data} />
+            <DisclaimerNotice />
           </>
         )}
     </ProfileShell>

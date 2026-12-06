@@ -8,6 +8,7 @@ import type {
   ProjectSummary,
   ProjectType,
   TopDiscussions,
+  ProjectSuggestion,
 } from "@/types/project";
 
 import { api } from "./client";
@@ -248,4 +249,28 @@ export async function getTopDiscussions(projectId: string, count = 2): Promise<T
     total,
     items: items.map((comment) => ({ comment, reply: comment.id === withReplies?.id ? reply : null })),
   };
+}
+
+/**
+ * GET projects/suggestions?q&limit — up to 10 projects whose name (or builder) matches `q`,
+ * best matches first. `signal` cancels a request the user has typed past.
+ */
+export async function getProjectSuggestions(q: string, signal?: AbortSignal, limit = 8): Promise<ProjectSuggestion[]> {
+  const body = await api.get<unknown>("projects/suggestions", { query: { q, limit }, auth: false, signal });
+  const rows = isObj(body) && Array.isArray(body.data) ? body.data : Array.isArray(body) ? body : [];
+  return rows.flatMap((r): ProjectSuggestion[] => {
+    if (!isObj(r) || !r.id || typeof r.name !== "string") return [];
+    const s = (v: unknown) => (typeof v === "string" && v.trim() ? v : null);
+    return [
+      {
+        id: String(r.id),
+        name: r.name,
+        slug: String(r.slug ?? ""),
+        locality: s(r.locality),
+        city: s(r.city),
+        builderName: s(r.builder_name),
+        imageUrl: s(r.image_url),
+      },
+    ];
+  });
 }

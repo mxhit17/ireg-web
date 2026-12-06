@@ -40,6 +40,11 @@ export function HomeView() {
     <div className="grid gap-8">
       <section className="grid gap-4">
         <div>
+          {!q && (
+            <p className="mb-1.5 text-[13px] font-semibold text-primary sm:text-sm">
+              One stop property discussion for clients, investors, brokers and builders.
+            </p>
+          )}
           <h1 className="text-2xl font-extrabold tracking-tight sm:text-[1.75rem]">
             {q ? (
               <>Results for &ldquo;{q}&rdquo;</>

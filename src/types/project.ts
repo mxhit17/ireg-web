@@ -114,3 +114,14 @@ export interface TopDiscussions {
   items: TopDiscussion[];
   total: number;
 }
+
+/** GET projects/suggestions — one type-ahead row in the search dropdown. */
+export interface ProjectSuggestion {
+  id: string;
+  name: string;
+  slug: string;
+  locality: string | null;
+  city: string | null;
+  builderName: string | null;
+  imageUrl: string | null;
+}

@@ -1,19 +1,17 @@
 import { Info, Lightbulb } from "lucide-react";
 
-import { LevelBadge } from "@/components/knowledge/level-badge";
-import type { KnowledgeLevel, KnowledgeTag } from "@/types/knowledge";
+import type { KnowledgeTag } from "@/types/knowledge";
 
 /** Figma "Important:" box shown on every topic. */
 export const KB_DISCLAIMER =
   "Information provided by IREG is for general educational purposes and should not be treated as legal, tax, financial or professional advice. Rules, fees, procedures and terminology may vary by state and may change over time. Verify current requirements with the relevant government authority or qualified professional.";
 
 /**
- * Figma "knowledge-base-info-screen" body: level + tag pills, title, disclaimer, Definition card,
+ * Figma "knowledge-base-info-screen" body: category + tag pills, title, disclaimer, Definition card,
  * "In simple words" card. Shared by the topic page and the admin editor's live preview.
  */
 export function TopicContent({
   title,
-  level,
   tags = [],
   categoryName,
   definition,
@@ -21,7 +19,6 @@ export function TopicContent({
   as: Heading = "h1",
 }: {
   title: string;
-  level: KnowledgeLevel;
   tags?: KnowledgeTag[];
   categoryName?: string | null;
   definition: string;
@@ -31,8 +28,8 @@ export function TopicContent({
   return (
     <article className="grid gap-4">
       <header className="grid gap-2">
+        {(categoryName || tags.length > 0) && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <LevelBadge level={level} size="md" />
           {categoryName && (
             <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-slate-600">{categoryName}</span>
           )}
@@ -42,6 +39,7 @@ export function TopicContent({
             </span>
           ))}
         </div>
+        )}
         <Heading className="text-2xl leading-tight font-bold tracking-tight break-words sm:text-[1.75rem]">
           {title || <span className="text-subtle-foreground">Untitled topic</span>}
         </Heading>

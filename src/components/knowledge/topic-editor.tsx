@@ -15,7 +15,7 @@ import { useCreateTopic, useKnowledgeCategories, useKnowledgeTopic, usePublishTo
 import { timeAgo } from "@/lib/format";
 import { knowledgeDrafts } from "@/lib/knowledge-drafts";
 import { cn } from "@/lib/utils";
-import { KNOWLEDGE_LEVELS, type ContentStatus, type KnowledgeTopic, type TopicInput } from "@/types/knowledge";
+import { type ContentStatus, type KnowledgeTopic, type TopicInput } from "@/types/knowledge";
 
 type FormValues = Omit<TopicInput, "status">;
 type Errors = Partial<Record<keyof FormValues, string>>;
@@ -353,31 +353,6 @@ function EditorShell({
             />
           </FormField>
 
-          <div className="grid gap-2">
-            <span id="kb-level-label" className="text-sm font-semibold">
-              Level
-            </span>
-            <div role="radiogroup" aria-labelledby="kb-level-label" className="grid grid-cols-3 gap-2">
-              {KNOWLEDGE_LEVELS.map((l) => (
-                <button
-                  key={l.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={values.level === l.value}
-                  onClick={() => set("level", l.value)}
-                  className={cn(
-                    "h-10 cursor-pointer rounded-lg border text-sm font-semibold transition-colors",
-                    values.level === l.value
-                      ? "border-primary bg-accent text-accent-foreground"
-                      : "border-input bg-field text-slate-600 hover:bg-secondary",
-                  )}
-                >
-                  {l.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
           <FormField id="kb-definition" label="Definition" error={errors.definition} hint="The precise meaning. Line breaks are kept.">
             <textarea
               id="kb-definition"
@@ -417,7 +392,6 @@ function EditorShell({
             <TopicContent
               as="h2"
               title={values.title.trim()}
-              level={values.level}
               categoryName={categoryName}
               definition={values.definition.trim()}
               simpleExplanation={values.simpleExplanation.trim() || null}
