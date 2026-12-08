@@ -6,7 +6,7 @@ import { AlertCircle, ArrowLeft, Clock, Loader2, Lock, ShieldCheck, UserRoundSea
 import { AssignExpert, CompleteConsultation } from "@/components/consultations/admin-actions";
 import { ChatPanel } from "@/components/consultations/chat-panel";
 import { ServiceIcon, StatusBadge } from "@/components/consultations/consultation-bits";
-import { type ExpertView, ExpertProfile } from "@/components/smes/expert-profile";
+import { EXPERT_DISPLAY_NAME, type ExpertView, ExpertProfile } from "@/components/smes/expert-profile";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -115,7 +115,7 @@ function DetailLoaded({
 function MobileHeader({ consultation: c, viewer }: { consultation: Consultation; viewer: Viewer }) {
   const closes = chatClosesAt(c);
   const who =
-    viewer === "user" ? c.sme?.name : viewer === "sme" ? c.user?.name : [c.user?.name, c.sme?.name].filter(Boolean).join(" ↔ ");
+    viewer === "user" ? (c.smeId ? EXPERT_DISPLAY_NAME : null) : viewer === "sme" ? c.user?.name : [c.user?.name, c.sme?.name].filter(Boolean).join(" ↔ ");
   const live = c.status === "ASSIGNED" || c.status === "ONGOING";
   return (
     <div className="flex items-center gap-3 rounded-2xl border border-border bg-white p-3 lg:hidden">
@@ -216,7 +216,20 @@ function Sidebar({ consultation: c, viewer, isAdminUser }: { consultation: Consu
 
         <dl className="grid gap-2 border-t border-border pt-4 text-sm">
           {viewer !== "user" && <Row term="Client" value={c.user?.name ?? c.user?.email ?? "—"} />}
-          {viewer !== "sme" && <Row term="Expert" value={c.sme?.name ?? (c.status === "PAID" ? "Being assigned" : "—")} />}
+          {viewer !== "sme" && (
+            <Row
+              term="Expert"
+              value={
+                c.smeId
+                  ? viewer === "user"
+                    ? EXPERT_DISPLAY_NAME
+                    : (c.sme?.name ?? "—")
+                  : c.status === "PAID"
+                    ? "Being assigned"
+                    : "—"
+              }
+            />
+          )}
           <Row term="Booked" value={formatDate(c.bookedAt)} />
           {closes && (
             <Row
@@ -255,7 +268,7 @@ function Sidebar({ consultation: c, viewer, isAdminUser }: { consultation: Consu
       {viewer !== "sme" && c.sme?.profile && (
         <Card className="grid gap-3 p-5">
           <p className="text-xs font-semibold text-muted-foreground">{viewer === "user" ? "Your expert" : "Expert"}</p>
-          <ExpertProfile expert={expertView(c)!} />
+          <ExpertProfile expert={expertView(c)!} anonymous={viewer === "user"} />
         </Card>
       )}
 

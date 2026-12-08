@@ -16,7 +16,7 @@ export function DeleteBlogDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  blog: Pick<Blog, "id" | "slug" | "title" | "status">;
+  blog: Pick<Blog, "id" | "slug" | "title" | "status"> & { kind?: Blog["kind"] };
   onDeleted?: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -58,7 +58,7 @@ export function DeleteBlogDialog({
           </span>
           <div className="grid gap-1">
             <h2 id="del-blog-title" className="text-lg font-bold">
-              Delete this blog?
+              Delete this {blog.kind === "ARTICLE" ? "article" : "blog"}?
             </h2>
             <p id="del-blog-desc" className="text-sm text-muted-foreground">
               “{blog.title}”{" "}

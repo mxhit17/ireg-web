@@ -135,7 +135,7 @@ function Loaded({ sme: s }: { sme: SmeAdminProfile }) {
           What users see at checkout
         </h2>
         <Card className="p-5">
-          <ExpertProfile expert={{ ...s, isVerified: s.verificationStatus === "VERIFIED" }} />
+          <ExpertProfile expert={{ ...s, isVerified: s.verificationStatus === "VERIFIED" }} anonymous />
         </Card>
       </section>
 

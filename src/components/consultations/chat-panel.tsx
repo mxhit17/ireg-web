@@ -137,7 +137,7 @@ export function ChatPanel({
             <p className="font-semibold text-foreground">No messages yet</p>
             <p>
               {viewer === "user"
-                ? `Your expert${c.sme?.name ? `, ${c.sme.name},` : ""} is ready. Send your question to start.`
+                ? "Your expert is ready. Send your question to start."
                 : viewer === "sme"
                   ? `Introduce yourself — ${c.user?.name ?? "your client"} is waiting for you.`
                   : "The client and expert haven't started chatting yet."}

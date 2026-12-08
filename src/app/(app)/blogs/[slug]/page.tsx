@@ -9,14 +9,24 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const b = await getBlogForShare(decodeURIComponent(slug));
-  if (!b) return { title: "Blogs" };
+  if (!b) return { title: "Blogs & Articles" };
+  const article = b.kind === "ARTICLE";
 
   const plain = b.body.replace(/<[^>]+>/g, " ").replace(/[#*_>`~[\]()!-]+/g, " ");
   return shareMetadata({
     title: b.title,
-    description: clip(b.excerpt, 200) ?? clip(plain, 200) ?? "Read this article on IREG.",
+    description:
+      clip(b.excerpt, 200) ??
+      clip(plain, 200) ??
+      (article ? `An article${b.sourceName ? ` from ${b.sourceName}` : ""}, shared on IREG.` : "Read this blog on IREG."),
     path: `/blogs/${encodeURIComponent(b.slug || slug)}`,
-    image: previewPhoto(b.coverImageUrl) ?? brandedCard(b.title, b.author?.name ? `By ${b.author.name}` : null, "Blog"),
+    image:
+      previewPhoto(b.coverImageUrl) ??
+      brandedCard(
+        b.title,
+        article ? (b.sourceName ? `Source: ${b.sourceName}` : null) : b.author?.name ? `By ${b.author.name}` : null,
+        article ? "Article" : "IREG Blog",
+      ),
     imageAlt: b.title,
     type: "article",
     publishedTime: b.publishedAt,

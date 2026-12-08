@@ -22,7 +22,7 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { label: "Threads & Search", short: "Threads", href: "/", icon: House, match: ["/projects"] },
   { label: "Knowledge Base", short: "Knowledge", href: "/knowledge-base", icon: Compass },
-  { label: "Blogs", href: "/blogs", icon: MessageSquare },
+  { label: "Blogs & Articles", short: "Blogs", href: "/blogs", icon: MessageSquare },
   { label: "Consultation", href: "/consultations", icon: Bookmark },
   { label: "Profile", href: "/profile", icon: UserRound },
 ];

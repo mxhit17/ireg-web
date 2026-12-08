@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BadgeCheck, Briefcase, CheckCircle2, Languages, MapPin } from "lucide-react";
+import { BadgeCheck, Briefcase, CheckCircle2, Languages, MapPin, UserRound } from "lucide-react";
 
 import { UserAvatar } from "@/components/user/user-avatar";
 import { cn } from "@/lib/utils";
@@ -23,7 +23,32 @@ export interface ExpertView {
   completedConsultations?: number;
 }
 
-export function ExpertAvatar({ expert, className }: { expert: Pick<ExpertView, "name" | "profileImageUrl">; className?: string }) {
+/**
+ * What clients see instead of an expert's real name. Experts stay anonymous to clients
+ * (checkout, My Consultations, the consultation page); admins see real names.
+ */
+export const EXPERT_DISPLAY_NAME = "IREG Expert";
+
+export function ExpertAvatar({
+  expert,
+  anonymous = false,
+  className,
+}: {
+  expert: Pick<ExpertView, "name" | "profileImageUrl">;
+  /** Generic icon instead of the expert's photo/initials. */
+  anonymous?: boolean;
+  className?: string;
+}) {
+  if (anonymous) {
+    return (
+      <span
+        aria-hidden
+        className={cn("inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary", className)}
+      >
+        <UserRound className="size-1/2" />
+      </span>
+    );
+  }
   return (
     <UserAvatar
       user={{ name: expert.name ?? "Expert", profile_image_url: expert.profileImageUrl }}
@@ -109,15 +134,28 @@ function Bio({ text, clamp = true }: { text: string; clamp?: boolean }) {
   );
 }
 
-/** Full expert profile: header, facts, qualifications, specializations, bio. */
-export function ExpertProfile({ expert, clampBio = true, className }: { expert: ExpertView; clampBio?: boolean; className?: string }) {
+/**
+ * Full expert profile: header, facts, qualifications, specializations, bio. `anonymous` (what
+ * clients see) shows "IREG Expert" and a generic avatar instead of the name and photo.
+ */
+export function ExpertProfile({
+  expert,
+  anonymous = false,
+  clampBio = true,
+  className,
+}: {
+  expert: ExpertView;
+  anonymous?: boolean;
+  clampBio?: boolean;
+  className?: string;
+}) {
   return (
     <div className={cn("grid gap-3", className)}>
       <div className="flex items-start gap-3">
-        <ExpertAvatar expert={expert} />
+        <ExpertAvatar expert={expert} anonymous={anonymous} />
         <div className="grid min-w-0 flex-1 gap-0.5">
           <div className="flex flex-wrap items-center gap-x-2">
-            <p className="font-bold leading-snug">{expert.name ?? "Expert"}</p>
+            <p className="font-bold leading-snug">{anonymous ? EXPERT_DISPLAY_NAME : (expert.name ?? "Expert")}</p>
             {expert.isVerified && <VerifiedMark />}
           </div>
           <p className="text-sm text-slate-600">{expert.headline}</p>
@@ -137,7 +175,7 @@ export function ExpertProfile({ expert, clampBio = true, className }: { expert: 
 
 /**
  * Checkout: pick one expert. A native radio group (keyboard + screen readers), each option
- * showing the expert's profile.
+ * showing the expert's profile — anonymously (no name or photo), told apart by headline and facts.
  */
 export function ExpertPicker({
   experts,
@@ -182,7 +220,7 @@ export function ExpertPicker({
             >
               {checked && <span className="size-2 rounded-full bg-white" />}
             </span>
-            <ExpertProfile expert={e} className="pr-7" />
+            <ExpertProfile expert={e} anonymous className="pr-7" />
           </label>
         );
       })}

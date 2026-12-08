@@ -8,7 +8,7 @@ import { toast } from "sonner";
 
 import { FormAlert, FormField } from "@/components/auth/form-field";
 import { ServiceIcon, withArticle } from "@/components/consultations/consultation-bits";
-import { ExpertAvatar, ExpertPicker, VerifiedMark } from "@/components/smes/expert-profile";
+import { EXPERT_DISPLAY_NAME, ExpertAvatar, ExpertPicker, VerifiedMark } from "@/components/smes/expert-profile";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -250,10 +250,10 @@ export function BookConsultation({ serviceId }: { serviceId: string }) {
             <div className="grid gap-2 border-t border-border pt-4">
               <p className="text-xs font-semibold text-muted-foreground">Your expert</p>
               <div className="flex items-center gap-3">
-                <ExpertAvatar expert={chosen} className="size-10 text-sm" />
+                <ExpertAvatar expert={chosen} anonymous className="size-10 text-sm" />
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-center gap-x-2 text-sm font-bold">
-                    {chosen.name ?? "Expert"} {chosen.isVerified && <VerifiedMark />}
+                    {EXPERT_DISPLAY_NAME} {chosen.isVerified && <VerifiedMark />}
                   </p>
                   <p className="truncate text-[13px] text-muted-foreground">{chosen.headline}</p>
                 </div>
@@ -264,7 +264,7 @@ export function BookConsultation({ serviceId }: { serviceId: string }) {
             {(chosen
               ? [
                   ["Pay securely", "Your booking is confirmed once the payment goes through."],
-                  [`Chat with ${chosen.name ?? "your expert"}`, `The chat opens right after payment and stays open for ${s.durationDays} days.`],
+                  ["Chat with your expert", `The chat opens right after payment and stays open for ${s.durationDays} days.`],
                 ]
               : [
                   ["Pay securely", "Your booking is confirmed once the payment goes through."],

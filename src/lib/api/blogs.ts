@@ -24,6 +24,8 @@ export function toBlog(raw: unknown): Blog | null {
     coverImageUrl: str(raw.cover_image_url),
     sourceName: str(raw.source_name),
     sourceUrl: str(raw.source_url),
+    // Older API responses have no kind: anything with a source link is an article.
+    kind: raw.kind === "ARTICLE" || raw.kind === "BLOG" ? raw.kind : str(raw.source_url) ? "ARTICLE" : "BLOG",
     status: status(raw.status),
     publishedAt: str(raw.published_at),
     createdAt,
@@ -65,8 +67,12 @@ export async function createBlog(input: BlogInput, cover: File | null): Promise<
   form.append("title", input.title.trim());
   form.append("body", input.body.trim());
   if (input.excerpt.trim()) form.append("excerpt", input.excerpt.trim());
-  if (input.sourceName.trim()) form.append("source_name", input.sourceName.trim());
-  if (input.sourceUrl.trim()) form.append("source_url", input.sourceUrl.trim());
+  form.append("kind", input.kind);
+  // Only articles credit an outside source.
+  if (input.kind === "ARTICLE") {
+    if (input.sourceName.trim()) form.append("source_name", input.sourceName.trim());
+    if (input.sourceUrl.trim()) form.append("source_url", input.sourceUrl.trim());
+  }
   if (cover) form.append("cover_image", cover, cover.name);
   return toBlog(unwrapBlog(await api.post<unknown>("admin/blogs", form)));
 }
@@ -81,8 +87,12 @@ export async function updateBlog(id: string, changes: Partial<BlogInput>, cover:
   if (changes.title !== undefined) payload.title = changes.title.trim();
   if (changes.body !== undefined) payload.body = changes.body.trim();
   if (changes.excerpt !== undefined) payload.excerpt = changes.excerpt.trim() || null;
-  if (changes.sourceName !== undefined) payload.source_name = changes.sourceName.trim() || null;
-  if (changes.sourceUrl !== undefined) payload.source_url = changes.sourceUrl.trim() || null;
+  if (changes.kind !== undefined) payload.kind = changes.kind;
+  // Switching to BLOG clears the source on the server, so don't send it then.
+  if (changes.kind !== "BLOG") {
+    if (changes.sourceName !== undefined) payload.source_name = changes.sourceName.trim() || null;
+    if (changes.sourceUrl !== undefined) payload.source_url = changes.sourceUrl.trim() || null;
+  }
 
   let latest: Blog | null = null;
   if (Object.keys(payload).length > 0) {

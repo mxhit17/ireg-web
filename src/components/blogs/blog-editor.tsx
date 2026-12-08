@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { ChevronRight, Eye, FileWarning, Loader2, PencilLine, Send, Trash2 } from "lucide-react";
+import { ChevronRight, Eye, FileWarning, Globe, Loader2, Newspaper, PencilLine, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { FormField } from "@/components/auth/form-field";
@@ -18,13 +18,18 @@ import { useBlog, useCreateBlog, usePublishBlog, useUpdateBlog } from "@/hooks/u
 import { blogDrafts } from "@/lib/blog-drafts";
 import { readingTime, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { Blog, BlogInput, BlogStatus } from "@/types/blog";
+import { BLOG_KIND_LABEL, type Blog, type BlogInput, type BlogKind, type BlogStatus } from "@/types/blog";
 
 type Errors = Partial<Record<keyof BlogInput, string>>;
 
-const EMPTY: BlogInput = { title: "", excerpt: "", body: "", sourceName: "", sourceUrl: "" };
+const EMPTY: BlogInput = { kind: "BLOG", title: "", excerpt: "", body: "", sourceName: "", sourceUrl: "" };
+
+/** "Blog" / "Article" for headings and buttons. */
+const noun = (k: BlogKind) => (k === "ARTICLE" ? "article" : "blog");
 
 const fromBlog = (b: Blog): BlogInput => ({
+  // Drafts saved in this browser before posts had a type have no `kind`.
+  kind: b.kind ?? (b.sourceUrl ? "ARTICLE" : "BLOG"),
   title: b.title,
   excerpt: b.excerpt ?? "",
   body: b.body,
@@ -37,11 +42,16 @@ function validate(v: BlogInput): Errors {
   const title = v.title.trim();
   if (!title) e.title = "Enter a title";
   else if (title.length > 300) e.title = "Use at most 300 characters";
-  if (v.body.trim().length < 20) e.body = "Write the blog (at least 20 characters)";
+  if (v.body.trim().length < 20)
+    e.body = v.kind === "ARTICLE" ? "Add the article text or a summary (at least 20 characters)" : "Write the blog (at least 20 characters)";
   if (v.excerpt.trim().length > 500) e.excerpt = "Keep the summary under 500 characters";
-  if (v.sourceName.trim().length > 200) e.sourceName = "Use at most 200 characters";
+  // Articles must credit the online source; IREG's own blogs have none.
+  if (v.kind !== "ARTICLE") return e;
+  if (!v.sourceName.trim()) e.sourceName = "Name the source, e.g. Economic Times";
+  else if (v.sourceName.trim().length > 200) e.sourceName = "Use at most 200 characters";
   const url = v.sourceUrl.trim();
-  if (url) {
+  if (!url) e.sourceUrl = "Add the link to the original article";
+  else {
     try {
       const u = new URL(url);
       if (u.protocol !== "http:" && u.protocol !== "https:") throw new Error();
@@ -56,7 +66,7 @@ function validate(v: BlogInput): Errors {
 function diff(a: BlogInput, b: BlogInput): Partial<BlogInput> {
   const out: Partial<BlogInput> = {};
   (Object.keys(a) as (keyof BlogInput)[]).forEach((k) => {
-    if (a[k].trim() !== b[k].trim()) out[k] = a[k];
+    if (a[k].trim() !== b[k].trim()) (out as Record<keyof BlogInput, string>)[k] = a[k];
   });
   return out;
 }
@@ -67,11 +77,11 @@ const articleHref = (b: Pick<Blog, "slug">) => `/blogs/${b.slug}`;
 // New blog (Figma "create-blog-screen")
 // ---------------------------------------------------------------------------
 
-export function NewBlogEditor() {
+export function NewBlogEditor({ initialKind = "BLOG" }: { initialKind?: BlogKind }) {
   const router = useRouter();
   const create = useCreateBlog();
   const publish = usePublishBlog();
-  const [values, setValues] = useState<BlogInput>(EMPTY);
+  const [values, setValues] = useState<BlogInput>({ ...EMPTY, kind: initialKind });
   const [cover, setCover] = useState<File | null>(null);
   const [pendingAs, setPendingAs] = useState<BlogStatus | null>(null);
   const busy = create.isPending || publish.isPending;
@@ -101,7 +111,7 @@ export function NewBlogEditor() {
   }
 
   return (
-    <EditorShell title="Create blog" values={values} onChange={setValues} cover={cover} onCover={setCover} busy={busy}>
+    <EditorShell title={`Create ${noun(values.kind)}`} values={values} onChange={setValues} cover={cover} onCover={setCover} busy={busy}>
       {(check) => (
         <>
           <Button type="button" variant="outline" disabled={busy} onClick={() => check() && save("DRAFT")}>
@@ -211,7 +221,7 @@ function EditLoaded({ blog, onSaved }: { blog: Blog; onSaved: (b: Blog) => void 
   return (
     <>
       <EditorShell
-        title="Edit blog"
+        title={`Edit ${noun(values.kind)}`}
         status={blog.status}
         updatedAt={blog.updatedAt}
         viewHref={published ? articleHref(blog) : undefined}
@@ -328,7 +338,7 @@ function EditorShell({
     <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6">
       <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-sm">
         <Link href="/blogs" className="font-semibold text-primary hover:underline">
-          Blogs
+          Blogs &amp; Articles
         </Link>
         <ChevronRight className="size-4 text-subtle-foreground" />
         <span className="text-muted-foreground">{title}</span>
@@ -384,6 +394,38 @@ function EditorShell({
           aria-busy={busy}
         >
           <div className="grid gap-2">
+            <span id="blog-kind-label" className="text-sm font-semibold">
+              Type
+            </span>
+            <div role="radiogroup" aria-labelledby="blog-kind-label" className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  ["BLOG", Newspaper, "Written by IREG"],
+                  ["ARTICLE", Globe, "From an online source"],
+                ] as const
+              ).map(([k, Icon, hint]) => (
+                <button
+                  key={k}
+                  type="button"
+                  role="radio"
+                  aria-checked={values.kind === k}
+                  onClick={() => set("kind", k)}
+                  className={cn(
+                    "flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 text-left transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40",
+                    values.kind === k ? "border-primary bg-accent" : "border-input bg-field hover:bg-secondary",
+                  )}
+                >
+                  <Icon className={cn("mt-0.5 size-4 shrink-0", values.kind === k ? "text-primary" : "text-muted-foreground")} />
+                  <span>
+                    <span className="block text-sm font-semibold">{BLOG_KIND_LABEL[k]}</span>
+                    <span className="block text-xs text-muted-foreground">{hint}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid gap-2">
             <span className="text-sm font-semibold">Cover photo (optional)</span>
             <ImageDropzone
               inputId="blog-cover"
@@ -435,13 +477,14 @@ function EditorShell({
               onChange={(e) => set("body", e.target.value)}
               rows={14}
               aria-invalid={!!errors.body}
-              placeholder="Write the article…"
+              placeholder={values.kind === "ARTICLE" ? "Summarise the article, or add the text you have permission to share…" : "Write the blog…"}
               className={cn(fieldBox, "min-h-48 resize-y leading-relaxed")}
             />
           </FormField>
 
+          {values.kind === "ARTICLE" && (
           <div className="grid gap-5 sm:grid-cols-2">
-            <FormField id="blog-sourceName" label="Source (optional)" error={errors.sourceName}>
+            <FormField id="blog-sourceName" label="Source" error={errors.sourceName} hint="Who published the original">
               <Input
                 id="blog-sourceName"
                 value={values.sourceName}
@@ -451,7 +494,7 @@ function EditorShell({
                 aria-invalid={!!errors.sourceName}
               />
             </FormField>
-            <FormField id="blog-sourceUrl" label="Source link (optional)" error={errors.sourceUrl}>
+            <FormField id="blog-sourceUrl" label="Link to the original" error={errors.sourceUrl}>
               <Input
                 id="blog-sourceUrl"
                 type="url"
@@ -463,6 +506,7 @@ function EditorShell({
               />
             </FormField>
           </div>
+          )}
 
           <div className="sticky bottom-0 -mx-5 -mb-5 flex flex-wrap justify-end gap-2 rounded-b-2xl border-t border-border bg-white/95 px-5 py-4 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6">
             {children(check)}
@@ -476,11 +520,12 @@ function EditorShell({
           <div className="rounded-2xl border border-dashed border-border bg-background p-4 sm:p-5 lg:sticky lg:top-24 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto">
             <BlogArticleContent
               as="h2"
+              kind={values.kind}
               title={values.title.trim()}
               excerpt={values.excerpt.trim() || null}
               coverUrl={coverPreview ?? existingCoverUrl ?? null}
-              sourceName={values.sourceName.trim() || null}
-              sourceUrl={values.sourceUrl.trim() || null}
+              sourceName={values.kind === "ARTICLE" ? values.sourceName.trim() || null : null}
+              sourceUrl={values.kind === "ARTICLE" ? values.sourceUrl.trim() || null : null}
               date={date ?? new Date().toISOString()}
               body={values.body}
             />

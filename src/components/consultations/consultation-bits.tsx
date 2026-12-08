@@ -16,6 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { EXPERT_DISPLAY_NAME } from "@/components/smes/expert-profile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatPrice, STATUS_META } from "@/lib/consultation-status";
@@ -106,8 +107,8 @@ export function ConsultationCard({ consultation: c, viewer }: { consultation: Co
   const name = c.service?.name ?? "Consultation";
   const other =
     viewer === "user"
-      ? c.sme?.name
-        ? `with ${c.sme.name}`
+      ? c.smeId
+        ? `with ${EXPERT_DISPLAY_NAME}`
         : null
       : viewer === "sme"
         ? c.user?.name

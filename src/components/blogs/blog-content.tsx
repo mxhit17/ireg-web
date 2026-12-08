@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { ExternalLink, Newspaper } from "lucide-react";
+import { ExternalLink, Globe, Newspaper } from "lucide-react";
 
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { BLOG_KIND_LABEL, type BlogKind } from "@/types/blog";
 
 /** Cover photo with a branded placeholder when there's no image (or it fails to load). */
 export function BlogCover({ src, alt = "", className }: { src: string | null; alt?: string; className?: string }) {
@@ -71,6 +72,22 @@ export function BlogSource({ name, url: rawUrl }: { name: string | null; url: st
   );
 }
 
+/** "IREG Blog" / "Article" pill. */
+export function BlogKindBadge({ kind, className }: { kind: BlogKind; className?: string }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex w-fit shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold tracking-wide uppercase",
+        kind === "ARTICLE" ? "bg-amber-50 text-amber-800 ring-1 ring-amber-200 ring-inset" : "bg-primary-soft text-accent-foreground",
+        className,
+      )}
+    >
+      {kind === "ARTICLE" ? <Globe className="size-3" aria-hidden /> : <Newspaper className="size-3" aria-hidden />}
+      {BLOG_KIND_LABEL[kind]}
+    </span>
+  );
+}
+
 function hostOf(url: string) {
   try {
     return new URL(url).hostname.replace(/^www\./, "");
@@ -84,6 +101,7 @@ function hostOf(url: string) {
  * admin editor's preview.
  */
 export function BlogArticleContent({
+  kind = "BLOG",
   title,
   coverUrl,
   sourceName,
@@ -95,6 +113,7 @@ export function BlogArticleContent({
   as: Heading = "h1",
   actions,
 }: {
+  kind?: BlogKind;
   title: string;
   coverUrl: string | null;
   sourceName: string | null;
@@ -108,9 +127,11 @@ export function BlogArticleContent({
   actions?: React.ReactNode;
 }) {
   const when = formatDate(date);
+  const originalUrl = sourceUrl && /^https?:\/\//i.test(sourceUrl) ? sourceUrl : null;
   return (
     <article className="grid gap-4">
-      <header className="flex items-start justify-between gap-3">
+      <BlogKindBadge kind={kind} />
+      <header className="-mt-1 flex items-start justify-between gap-3">
         <Heading className="text-2xl leading-tight font-bold tracking-tight break-words sm:text-[2rem]">
           {title || <span className="text-subtle-foreground">Untitled blog</span>}
         </Heading>
@@ -131,6 +152,22 @@ export function BlogArticleContent({
       </figure>
 
       {body.trim() ? <BlogBody text={body} /> : <p className="text-subtle-foreground">Nothing written yet.</p>}
+
+      {kind === "ARTICLE" && originalUrl && (
+        <a
+          href={originalUrl}
+          target="_blank"
+          rel="noopener noreferrer nofollow"
+          className="flex items-center gap-3 rounded-2xl border border-border bg-white p-4 outline-none transition-colors hover:bg-secondary/60 focus-visible:ring-[3px] focus-visible:ring-ring/40"
+        >
+          <Globe className="size-5 shrink-0 text-primary" aria-hidden />
+          <span className="min-w-0 flex-1 text-sm">
+            <span className="block font-bold">Read the original{sourceName ? ` on ${sourceName}` : ""}</span>
+            <span className="block truncate text-muted-foreground">{hostOf(originalUrl)}</span>
+          </span>
+          <ExternalLink className="size-4 shrink-0 text-subtle-foreground" aria-hidden />
+        </a>
+      )}
     </article>
   );
 }

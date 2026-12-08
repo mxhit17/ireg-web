@@ -27,7 +27,12 @@ export function BlogArticle({ slug }: { slug: string }) {
   const blog = useBlog(slug);
   const all = useBlogs();
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const more = (all.data ?? []).filter((b) => b.slug !== slug).slice(0, 3);
+  // Same type first (more blogs under a blog, more articles under an article), then the rest.
+  const kind = blog.data?.kind;
+  const more = (all.data ?? [])
+    .filter((b) => b.slug !== slug)
+    .sort((a, b) => Number(b.kind === kind) - Number(a.kind === kind))
+    .slice(0, 3);
 
   return (
     <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10">
@@ -36,7 +41,7 @@ export function BlogArticle({ slug }: { slug: string }) {
           href="/blogs"
           className="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-primary outline-none hover:underline focus-visible:underline"
         >
-          <ArrowLeft className="size-4" /> All blogs
+          <ArrowLeft className="size-4" /> Blogs &amp; Articles
         </Link>
 
         {blog.isPending ? (
@@ -51,11 +56,11 @@ export function BlogArticle({ slug }: { slug: string }) {
           <Card className="flex flex-col items-center gap-3 px-6 py-12 text-center">
             <AlertCircle className="size-7 text-destructive" />
             <p className="font-bold">
-              {isApiError(blog.error) && blog.error.status === 404 ? "Blog not found" : "Couldn't load this blog"}
+              {isApiError(blog.error) && blog.error.status === 404 ? "Post not found" : "Couldn't load this post"}
             </p>
             <p className="text-sm text-muted-foreground">It may have been removed or renamed.</p>
             <Button asChild variant="outline">
-              <Link href="/blogs">Back to blogs</Link>
+              <Link href="/blogs">Back to Blogs &amp; Articles</Link>
             </Button>
           </Card>
         ) : (
@@ -69,7 +74,7 @@ export function BlogArticle({ slug }: { slug: string }) {
                   </Button>
                   <Button asChild size="sm" variant="outline">
                     <Link href={`/blogs/manage/${blog.data.id}?slug=${encodeURIComponent(blog.data.slug)}`}>
-                      <PencilLine /> Edit blog
+                      <PencilLine /> Edit {blog.data.kind === "ARTICLE" ? "article" : "blog"}
                     </Link>
                   </Button>
                 </div>
@@ -77,6 +82,7 @@ export function BlogArticle({ slug }: { slug: string }) {
             )}
 
             <BlogArticleContent
+              kind={blog.data.kind}
               title={blog.data.title}
               excerpt={blog.data.excerpt}
               coverUrl={blog.data.coverImageUrl}
@@ -87,7 +93,7 @@ export function BlogArticle({ slug }: { slug: string }) {
               actions={
                 <ShareButton
                   title={blog.data.title}
-                  label="Share this blog"
+                  label={blog.data.kind === "ARTICLE" ? "Share this article" : "Share this blog"}
                   text={blog.data.excerpt ?? `${blog.data.title} — on IREG`}
                   className="size-9 px-0"
                 />
@@ -102,7 +108,8 @@ export function BlogArticle({ slug }: { slug: string }) {
                     className="size-8 text-xs"
                   />
                   <span>
-                    Posted by <span className="font-semibold text-foreground">{blog.data.author.name}</span>
+                    {blog.data.kind === "ARTICLE" ? "Shared by" : "Posted by"}{" "}
+                    <span className="font-semibold text-foreground">{blog.data.author.name}</span>
                   </span>
                   <span aria-hidden>·</span>
                 </>
@@ -125,7 +132,7 @@ export function BlogArticle({ slug }: { slug: string }) {
       {more.length > 0 && !blog.isError && (
         <section aria-labelledby="more-blogs" className="grid gap-4">
           <h2 id="more-blogs" className="text-lg font-bold">
-            More from IREG
+            More to read
           </h2>
           <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {more.map((b) => (

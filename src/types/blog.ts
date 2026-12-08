@@ -1,5 +1,10 @@
 export type BlogStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
 
+/** BLOG = IREG's own post; ARTICLE = from an online source, credited and linked. */
+export type BlogKind = "BLOG" | "ARTICLE";
+
+export const BLOG_KIND_LABEL: Record<BlogKind, string> = { BLOG: "IREG Blog", ARTICLE: "Article" };
+
 export interface BlogAuthor {
   id: string;
   name: string | null;
@@ -16,6 +21,7 @@ export interface Blog {
   coverImageUrl: string | null;
   sourceName: string | null;
   sourceUrl: string | null;
+  kind: BlogKind;
   /** Public reads don't return it (they're PUBLISHED by definition). */
   status: BlogStatus;
   publishedAt: string | null;
@@ -26,6 +32,7 @@ export interface Blog {
 }
 
 export interface BlogInput {
+  kind: BlogKind;
   title: string;
   excerpt: string;
   body: string;

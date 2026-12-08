@@ -150,7 +150,7 @@ function Editor({ profile: p }: { profile: SmeAdminProfile }) {
       <div className="grid gap-2">
         <h2 className="text-sm font-bold">Preview</h2>
         <Card className="p-5">
-          <ExpertProfile expert={preview} clampBio={false} />
+          <ExpertProfile expert={preview} anonymous clampBio={false} />
         </Card>
       </div>
 

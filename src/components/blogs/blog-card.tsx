@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { BlogCover } from "@/components/blogs/blog-content";
+import { BlogCover, BlogKindBadge } from "@/components/blogs/blog-content";
 import { formatDate, readingTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Blog } from "@/types/blog";
@@ -28,7 +28,10 @@ export function BlogCard({ blog, featured = false }: { blog: Blog; featured?: bo
         className={cn("h-40 w-full shrink-0 sm:h-48", featured && "sm:h-64 lg:h-full lg:min-h-[320px]")}
       />
       <div className={cn("flex flex-1 flex-col gap-2 p-4", featured && "lg:justify-center lg:gap-3 lg:p-8")}>
-        {featured && <span className="text-xs font-bold tracking-wide text-primary uppercase">Latest</span>}
+        <div className="flex flex-wrap items-center gap-2">
+          <BlogKindBadge kind={blog.kind} />
+          {featured && <span className="text-xs font-bold tracking-wide text-primary uppercase">Latest</span>}
+        </div>
         <h2
           className={cn(
             "line-clamp-2 text-base leading-snug font-bold text-foreground",
