@@ -8,6 +8,7 @@ import {
   ChevronRight,
   ClipboardCheck,
   FileClock,
+  FileText,
   Info,
   IdCard,
   LayoutGrid,
@@ -42,6 +43,8 @@ const ITEMS: NavItem[] = [
   { label: "My Consultations", icon: BriefcaseBusiness, href: "/consultations" },
   { label: "Feedback", icon: MessageSquareText, href: "/feedback" },
   { label: "Disclaimer", icon: Info, href: "/profile/disclaimer" },
+  { label: "Privacy Policy", icon: ShieldCheck, href: "/privacy" },
+  { label: "Terms & Conditions", icon: FileText, href: "/terms" },
 ];
 
 const ADMIN_ITEMS: NavItem[] = [

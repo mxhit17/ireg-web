@@ -8,6 +8,7 @@ import { DiscussionSection } from "@/components/project-detail/discussion-sectio
 import { RatingDialog } from "@/components/project-detail/rating-dialog";
 import { RatingsPanel } from "@/components/project-detail/ratings-panel";
 import { ShareButton } from "@/components/project-detail/share-button";
+import { SimilarProjects } from "@/components/project-detail/similar-projects";
 import { SaveButton } from "@/components/projects/project-card";
 import { RatingStars } from "@/components/projects/rating-stars";
 import { Card } from "@/components/ui/card";
@@ -143,6 +144,11 @@ export function ProjectOverview({ id }: { id: string }) {
       {/* ---- Comment box + discussions ---- */}
       <div className="min-w-0 lg:col-start-1 lg:row-start-2">
         <DiscussionSection projectId={id} />
+      </div>
+
+      {/* ---- Footer: similar projects, full width, last on every screen size ---- */}
+      <div className="order-last min-w-0 lg:order-none lg:col-span-2 lg:col-start-1 lg:row-start-3">
+        <SimilarProjects project={p} />
       </div>
 
       <RatingDialog projectId={id} projectName={p.name} open={rateOpen} onOpenChange={setRateOpen} />

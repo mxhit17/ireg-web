@@ -32,6 +32,7 @@ export const detailKeys = {
   replies: (commentId: string) => ["comments", commentId, "replies"] as const,
   myRating: (projectId: string) => [...projectKeys.all, projectId, "my-rating"] as const,
   reactions: ["comment-reactions"] as const,
+  deleted: ["comments-deleted"] as const,
 };
 
 const errMsg = (err: unknown, fallback: string) => (isApiError(err) ? err.message : fallback);
@@ -88,11 +89,16 @@ export function useRecordProjectView(projectId: string) {
 // Writes
 // ---------------------------------------------------------------------------
 
-/** Refresh everything that shows this project's comments (thread, replies, home card preview). */
-function invalidateDiscussion(qc: QueryClient, projectId: string, parentId?: string | null) {
+/**
+ * Refresh everything that shows this project's comments: the top-level thread, the home card
+ * preview, and every open reply list. All reply lists (not just the parent's) because a new or
+ * deleted reply changes the reply count of a comment that itself sits in its parent's list — at
+ * any depth — and that count decides whether its replies are shown. Only lists on screen refetch.
+ */
+function invalidateDiscussion(qc: QueryClient, projectId: string) {
   qc.invalidateQueries({ queryKey: detailKeys.commentsAll(projectId) });
   qc.invalidateQueries({ queryKey: projectKeys.topDiscussions(projectId) });
-  if (parentId) qc.invalidateQueries({ queryKey: detailKeys.replies(parentId) });
+  qc.invalidateQueries({ queryKey: ["comments"] });
 }
 
 export function useCreateComment(projectId: string) {
@@ -100,11 +106,22 @@ export function useCreateComment(projectId: string) {
   return useMutation({
     mutationFn: (input: { content: string; parentCommentId?: string }) => createComment(projectId, input),
     onSuccess: (_c, { parentCommentId }) => {
-      invalidateDiscussion(qc, projectId, parentCommentId);
+      invalidateDiscussion(qc, projectId);
       toast.success(parentCommentId ? "Reply posted" : "Comment posted");
     },
     onError: (err) => toast.error(errMsg(err, "Couldn't post your comment. Please try again.")),
   });
+}
+
+/** Comments deleted this visit, so replies shown straight after posting don't linger once deleted. */
+export function useDeletedComments() {
+  return useQuery({
+    queryKey: detailKeys.deleted,
+    queryFn: () => new Set<string>(),
+    initialData: () => new Set<string>(),
+    staleTime: Infinity,
+    gcTime: Infinity,
+  }).data;
 }
 
 export function useDeleteComment(projectId: string) {
@@ -112,7 +129,8 @@ export function useDeleteComment(projectId: string) {
   return useMutation({
     mutationFn: (comment: ProjectComment) => deleteComment(comment.id),
     onSuccess: (_d, comment) => {
-      invalidateDiscussion(qc, projectId, comment.parentId);
+      qc.setQueryData(detailKeys.deleted, (old: Set<string> | undefined) => new Set(old).add(comment.id));
+      invalidateDiscussion(qc, projectId);
       toast.success("Comment deleted");
     },
     onError: (err) => toast.error(errMsg(err, "Couldn't delete the comment.")),

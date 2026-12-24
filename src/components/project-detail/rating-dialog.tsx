@@ -77,11 +77,11 @@ export function RatingDialog({
         }}
       >
         <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 id="rate-title" className="text-lg font-bold">
-              Please rate the following:
+          <div className="min-w-0">
+            <h2 id="rate-title" className="text-xl leading-tight font-extrabold tracking-tight break-words sm:text-2xl">
+              {projectName}
             </h2>
-            <p className="text-sm text-muted-foreground">{projectName}</p>
+            <p className="mt-1 text-[15px] text-muted-foreground">Please rate the following:</p>
           </div>
           <button
             type="button"

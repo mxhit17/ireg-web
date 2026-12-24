@@ -83,7 +83,7 @@ export interface ProjectComment {
   userId: string | null;
   replyCount: number;
   parentId: string | null;
-  /** null = the API didn't send counts (it doesn't yet). */
+  /** null = the API didn't send counts (shown as 0). */
   likeCount: number | null;
   dislikeCount: number | null;
   myReaction: CommentReaction;
@@ -124,4 +124,11 @@ export interface ProjectSuggestion {
   city: string | null;
   builderName: string | null;
   imageUrl: string | null;
+}
+
+/** Why GET projects/:id/similar picked a project (best reason first). */
+export type SimilarReason = "SAME_LOCALITY" | "SAME_BUILDER" | "SAME_CITY" | "SIMILAR" | "POPULAR";
+
+export interface SimilarProject extends ProjectSummary {
+  reason: SimilarReason;
 }

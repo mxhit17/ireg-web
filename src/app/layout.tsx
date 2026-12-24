@@ -7,7 +7,7 @@ import { Toaster } from "@/components/ui/sonner";
 
 import "./globals.css";
 
-const SITE_DESCRIPTION_SHORT = "One stop property discussion for clients, investors, brokers and builders.";
+const SITE_DESCRIPTION_SHORT = "One stop property discussion platform for clients, investor, brokers and builders.";
 
 const figtree = Figtree({
   subsets: ["latin"],

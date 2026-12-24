@@ -21,6 +21,7 @@ const PUBLIC_PATTERNS: RegExp[] = [
   /^\/knowledge-base(?:\/(?!manage(?:\/|$))[^/]+){0,2}\/?$/, // KB home, category, topic (not the editor)
   /^\/blogs(?:\/(?!manage(?:\/|$))[^/]+)?\/?$/, // blog list and articles (not the editor)
   /^\/consultations\/?$/, // consultation services (booking itself needs a login)
+  /^\/(privacy|terms)\/?$/, // Privacy Policy and Terms & Conditions
 ];
 
 export function isPublicPath(pathname: string) {

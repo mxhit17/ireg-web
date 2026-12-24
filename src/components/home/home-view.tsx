@@ -42,7 +42,7 @@ export function HomeView() {
         <div>
           {!q && (
             <p className="mb-1.5 text-[13px] font-semibold text-primary sm:text-sm">
-              One stop property discussion for clients, investors, brokers and builders.
+              One stop property discussion platform for clients, investor, brokers and builders.
             </p>
           )}
           <h1 className="text-2xl font-extrabold tracking-tight sm:text-[1.75rem]">

@@ -20,7 +20,7 @@ const API_URL = (process.env.IREG_API_URL ?? "https://ireg-v2-backend-production
 
 export const SITE_NAME = "IREG";
 export const SITE_DESCRIPTION =
-  "One stop property discussion for clients, investors, brokers and builders. Discover, discuss and rate real estate projects across Delhi NCR.";
+  "One stop property discussion platform for clients, investor, brokers and builders. Discover, discuss and rate real estate projects across Delhi NCR.";
 
 /**
  * Absolute origin for og:url / og:image. Set NEXT_PUBLIC_SITE_URL in production (e.g.

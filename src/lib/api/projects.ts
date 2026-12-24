@@ -9,6 +9,7 @@ import type {
   ProjectType,
   TopDiscussions,
   ProjectSuggestion,
+  SimilarProject,
 } from "@/types/project";
 
 import { api } from "./client";
@@ -272,5 +273,19 @@ export async function getProjectSuggestions(q: string, signal?: AbortSignal, lim
         imageUrl: s(r.image_url),
       },
     ];
+  });
+}
+
+const SIMILAR_REASONS = ["SAME_LOCALITY", "SAME_BUILDER", "SAME_CITY", "SIMILAR", "POPULAR"] as const;
+
+/** GET projects/:id/similar?limit — projects like this one, best match first (never itself). */
+export async function getSimilarProjects(projectId: string, limit = 6): Promise<SimilarProject[]> {
+  const body = await api.get<unknown>(`projects/${projectId}/similar`, { query: { limit }, auth: false });
+  const rows = isObj(body) && Array.isArray(body.data) ? body.data : Array.isArray(body) ? body : [];
+  return rows.flatMap((raw): SimilarProject[] => {
+    const p = toProjectSummary(raw);
+    if (!p || !isObj(raw)) return [];
+    const reason = SIMILAR_REASONS.find((r) => r === raw.reason) ?? "SIMILAR";
+    return [{ ...p, imageUrl: p.imageUrl ?? str(raw.image_url), reason }];
   });
 }

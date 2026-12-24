@@ -31,7 +31,7 @@ export function ConsultationsHome() {
       <div>
         <h1 className="text-2xl font-extrabold tracking-tight sm:text-[1.75rem]">Consultation</h1>
         <p className="mt-1 text-[15px] text-muted-foreground">
-          Book a lawyer, chartered accountant or banker. An expert connects with you over chat within 24–48 hours.
+          Book a Lawyer, Chartered Accountant, Banker or Architect. An expert connects with you over chat within 24–48 hours.
         </p>
       </div>
 

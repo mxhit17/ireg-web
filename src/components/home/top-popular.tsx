@@ -122,11 +122,6 @@ function TopCard({ project: p, rank, focusable }: { project: ProjectSummary; ran
       )}
       <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/35 to-transparent" />
 
-      {/* rank */}
-      <span className="absolute top-3 left-3 flex items-baseline gap-0.5 rounded-2xl bg-white/95 px-2.5 py-1 font-extrabold text-slate-900 shadow-md">
-        <span className="text-xs text-primary">#</span>
-        <span className="text-lg leading-none">{rank}</span>
-      </span>
       {/* rating */}
       {overall !== null && (
         <span className="absolute top-3 right-3 flex items-center gap-1 rounded-full bg-slate-950/55 px-2.5 py-1 text-sm font-bold backdrop-blur-sm">

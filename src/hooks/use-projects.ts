@@ -7,6 +7,7 @@ import {
   getProjectById,
   getProjectRatings,
   getProjectSuggestions,
+  getSimilarProjects,
   getTopDiscussions,
   searchProjects,
   type SearchParams,
@@ -17,6 +18,7 @@ export const PAGE_SIZE = 12;
 export const projectKeys = {
   all: ["projects"] as const,
   search: (params: SearchParams) => [...projectKeys.all, "search", params] as const,
+  similar: (id: string) => [...projectKeys.all, id, "similar"] as const,
   suggestions: (q: string) => [...projectKeys.all, "suggestions", q.toLowerCase()] as const,
   detail: (id: string) => [...projectKeys.all, id] as const,
   ratings: (id: string) => [...projectKeys.all, id, "ratings"] as const,
@@ -86,5 +88,15 @@ export function useProjectSuggestions(q: string, enabled = true) {
     placeholderData: keepPreviousData,
     staleTime: 60_000,
     retry: false,
+  });
+}
+
+/** "Similar projects" at the end of a project page; loads once the section is near the screen. */
+export function useSimilarProjects(id: string, enabled = true) {
+  return useQuery({
+    queryKey: projectKeys.similar(id),
+    queryFn: () => getSimilarProjects(id, 6),
+    enabled,
+    staleTime: 10 * 60 * 1000,
   });
 }

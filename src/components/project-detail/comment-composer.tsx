@@ -8,6 +8,7 @@ import { UserAvatar } from "@/components/user/user-avatar";
 import { useCurrentUser, useRequireLogin } from "@/hooks/use-auth";
 import { useCreateComment } from "@/hooks/use-project-detail";
 import { cn } from "@/lib/utils";
+import type { ProjectComment } from "@/types/project";
 
 const MAX = 5000; // CreateProjectCommentDto
 
@@ -27,7 +28,8 @@ export function CommentComposer({
   parentCommentId?: string;
   replyingTo?: string;
   autoFocus?: boolean;
-  onDone?: () => void;
+  /** Called after posting (with the new comment) or cancelling (no argument). */
+  onDone?: (created?: ProjectComment | null) => void;
   className?: string;
 }) {
   const user = useCurrentUser();
@@ -50,10 +52,10 @@ export function CommentComposer({
     create.mutate(
       { content: trimmed, parentCommentId },
       {
-        onSuccess: () => {
+        onSuccess: (created) => {
           setText("");
           if (!isReply) setExpanded(false);
-          onDone?.();
+          onDone?.(created);
         },
       },
     );

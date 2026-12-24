@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, Loader2 } from "lucide-react";
+import { BadgeCheck, Check, Loader2 } from "lucide-react";
 
 import { FormAlert, FormField } from "@/components/auth/form-field";
 import { PasswordInput } from "@/components/auth/password-input";
@@ -45,6 +45,9 @@ export function SignupForm() {
   return (
     <div>
       <div className="mb-8">
+        <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[13px] font-bold text-emerald-700 ring-1 ring-emerald-200 ring-inset">
+          <BadgeCheck className="size-4" aria-hidden /> It&apos;s free to sign up
+        </p>
         <h1 className="text-[1.75rem] leading-tight font-extrabold tracking-tight">Create your account</h1>
         <p className="mt-2 text-[15px] text-muted-foreground">
           Join buyers and residents sharing what it&apos;s really like to own in a project.
@@ -130,7 +133,16 @@ export function SignupForm() {
               )}
             />
             <Label htmlFor="acceptTerms" className="cursor-pointer leading-snug font-medium text-muted-foreground">
-              I agree to the IREG Terms of Use and Privacy Policy, and to keep discussions respectful.
+              I agree to the IREG{" "}
+              {/* New tab, so the half-filled form isn't lost. */}
+              <Link href="/terms" target="_blank" className="font-semibold text-primary hover:underline">
+                Terms &amp; Conditions
+              </Link>{" "}
+              and{" "}
+              <Link href="/privacy" target="_blank" className="font-semibold text-primary hover:underline">
+                Privacy Policy
+              </Link>
+              , and to keep discussions respectful.
             </Label>
           </div>
           {errors.acceptTerms && (

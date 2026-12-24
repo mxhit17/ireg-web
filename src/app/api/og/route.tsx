@@ -15,7 +15,7 @@ export const runtime = "nodejs";
 
 const BRAND_NAVY = "#13285a";
 const PRIMARY = "#0284c7";
-const SLOGAN = "One stop property discussion for clients, investors, brokers and builders.";
+const SLOGAN = "One stop property discussion platform for clients, investor, brokers and builders.";
 
 const clamp = (v: string | null, max: number) => {
   const t = v?.replace(/\s+/g, " ").trim() ?? "";
