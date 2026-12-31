@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AlertCircle, ArrowLeft, PencilLine, Trash2 } from "lucide-react";
 
 import { BlogCard } from "@/components/blogs/blog-card";
@@ -18,30 +18,36 @@ import { useBlog, useBlogs } from "@/hooks/use-blogs";
 import { isApiError } from "@/lib/api/errors";
 import { isAdmin } from "@/lib/api/normalize";
 import { readingTime } from "@/lib/format";
+import { POST_SECTION, postHref, type BlogKind } from "@/types/blog";
 
 /** Figma "blog-view" (share in the app bar), plus "More blogs" below. */
-export function BlogArticle({ slug }: { slug: string }) {
+/**
+ * One blog (under /blogs) or article (under /articles). A post opened under the other section —
+ * e.g. an old /blogs/… link to what is now an article — moves to its proper address.
+ */
+export function BlogArticle({ slug, kind }: { slug: string; kind: BlogKind }) {
+  const section = POST_SECTION[kind];
   const user = useCurrentUser();
   const admin = isAdmin(user);
   const router = useRouter();
   const blog = useBlog(slug);
   const all = useBlogs();
   const [confirmDelete, setConfirmDelete] = useState(false);
-  // Same type first (more blogs under a blog, more articles under an article), then the rest.
-  const kind = blog.data?.kind;
-  const more = (all.data ?? [])
-    .filter((b) => b.slug !== slug)
-    .sort((a, b) => Number(b.kind === kind) - Number(a.kind === kind))
-    .slice(0, 3);
+  const more = (all.data ?? []).filter((b) => b.slug !== slug && b.kind === kind).slice(0, 3);
+
+  const loadedKind = blog.data?.kind;
+  useEffect(() => {
+    if (blog.data && loadedKind && loadedKind !== kind) router.replace(postHref(blog.data));
+  }, [blog.data, loadedKind, kind, router]);
 
   return (
     <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10">
       <div className="mx-auto grid w-full max-w-3xl min-w-0 grid-cols-1 gap-5">
         <Link
-          href="/blogs"
+          href={section.path}
           className="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-primary outline-none hover:underline focus-visible:underline"
         >
-          <ArrowLeft className="size-4" /> Blogs &amp; Articles
+          <ArrowLeft className="size-4" /> {section.title}
         </Link>
 
         {blog.isPending ? (
@@ -56,11 +62,13 @@ export function BlogArticle({ slug }: { slug: string }) {
           <Card className="flex flex-col items-center gap-3 px-6 py-12 text-center">
             <AlertCircle className="size-7 text-destructive" />
             <p className="font-bold">
-              {isApiError(blog.error) && blog.error.status === 404 ? "Post not found" : "Couldn't load this post"}
+              {isApiError(blog.error) && blog.error.status === 404
+                ? `${section.one[0].toUpperCase()}${section.one.slice(1)} not found`
+                : `Couldn't load this ${section.one}`}
             </p>
             <p className="text-sm text-muted-foreground">It may have been removed or renamed.</p>
             <Button asChild variant="outline">
-              <Link href="/blogs">Back to Blogs &amp; Articles</Link>
+              <Link href={section.path}>Back to {section.title}</Link>
             </Button>
           </Card>
         ) : (
@@ -122,7 +130,7 @@ export function BlogArticle({ slug }: { slug: string }) {
                 open={confirmDelete}
                 onOpenChange={setConfirmDelete}
                 blog={blog.data}
-                onDeleted={() => router.replace("/blogs")}
+                onDeleted={() => router.replace(section.path)}
               />
             )}
           </>
@@ -132,7 +140,7 @@ export function BlogArticle({ slug }: { slug: string }) {
       {more.length > 0 && !blog.isError && (
         <section aria-labelledby="more-blogs" className="grid gap-4">
           <h2 id="more-blogs" className="text-lg font-bold">
-            More to read
+            More {section.many}
           </h2>
           <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {more.map((b) => (

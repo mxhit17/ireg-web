@@ -19,7 +19,8 @@ const PUBLIC_PATTERNS: RegExp[] = [
   /^\/$/, // Threads & Search (home)
   /^\/projects\/(?!new$|requests(?:\/|$))[^/]+$/, // a project page (not the request screens)
   /^\/knowledge-base(?:\/(?!manage(?:\/|$))[^/]+){0,2}\/?$/, // KB home, category, topic (not the editor)
-  /^\/blogs(?:\/(?!manage(?:\/|$))[^/]+)?\/?$/, // blog list and articles (not the editor)
+  /^\/blogs(?:\/(?!manage(?:\/|$))[^/]+)?\/?$/, // blog list and blogs (not the editor)
+  /^\/articles(?:\/[^/]+)?\/?$/, // article list and articles
   /^\/consultations\/?$/, // consultation services (booking itself needs a login)
   /^\/(privacy|terms)\/?$/, // Privacy Policy and Terms & Conditions
 ];

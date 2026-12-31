@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bookmark, Compass, House, LogIn, MessageSquare, UserRound, type LucideIcon } from "lucide-react";
+import { Bookmark, Compass, House, LogIn, MessageSquare, Newspaper, UserRound, type LucideIcon } from "lucide-react";
 
 import { useCurrentUser } from "@/hooks/use-auth";
 import { loginHref } from "@/lib/auth/constants";
@@ -18,11 +18,12 @@ export interface NavItem {
   match?: string[];
 }
 
-/** Same five destinations, order and icons as the Figma bottom navigation. */
+/** The Figma bottom navigation's destinations, plus Articles (split out of Blogs). */
 export const NAV_ITEMS: NavItem[] = [
   { label: "Threads & Search", short: "Threads", href: "/", icon: House, match: ["/projects"] },
   { label: "Knowledge Base", short: "Knowledge", href: "/knowledge-base", icon: Compass },
-  { label: "Blogs & Articles", short: "Blogs", href: "/blogs", icon: MessageSquare },
+  { label: "Blogs", href: "/blogs", icon: MessageSquare },
+  { label: "Articles", href: "/articles", icon: Newspaper },
   { label: "Consultation", href: "/consultations", icon: Bookmark },
   { label: "Profile", href: "/profile", icon: UserRound },
 ];
@@ -58,7 +59,15 @@ export function DesktopNav({ className }: { className?: string }) {
                 )}
               >
                 <Icon className="size-[18px]" aria-hidden />
-                {item.label}
+                {/* Short names on narrower desktops so six tabs fit beside the logo. */}
+                {item.short ? (
+                  <>
+                    <span className="xl:hidden">{item.short}</span>
+                    <span className="hidden xl:inline">{item.label}</span>
+                  </>
+                ) : (
+                  item.label
+                )}
               </Link>
             </li>
           );
@@ -70,7 +79,7 @@ export function DesktopNav({ className }: { className?: string }) {
 
 /**
  * Mobile/tablet: the Figma bottom navigation, moved to the top under the app bar —
- * five equal tabs, 22px icon over an 11px label, sky-600 + bold when active.
+ * six equal tabs, 22px icon over a small label, sky-600 + bold when active.
  */
 export function MobileTabBar({ className }: { className?: string }) {
   const pathname = usePathname();
@@ -81,7 +90,7 @@ export function MobileTabBar({ className }: { className?: string }) {
     : NAV_ITEMS.map((i) => (i.href === "/profile" ? { ...i, label: "Log in", href: loginHref(pathname), icon: LogIn } : i));
   return (
     <nav aria-label="Main" className={cn("border-t border-border bg-white", className)}>
-      <ul className="grid grid-cols-5">
+      <ul className="grid grid-cols-6">
         {items.map((item) => {
           const active = isActive(pathname, item);
           const Icon = item.icon;
@@ -91,8 +100,8 @@ export function MobileTabBar({ className }: { className?: string }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex flex-col items-center gap-1 pt-2.5 pb-2 text-[11px] leading-none outline-none focus-visible:bg-secondary",
-                  "after:absolute after:inset-x-4 after:bottom-0 after:h-0.5 after:rounded-full",
+                  "relative flex flex-col items-center gap-1 pt-2.5 pb-2 text-[10.5px] leading-none sm:text-[11px] outline-none focus-visible:bg-secondary",
+                  "after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full",
                   active ? "font-bold text-primary after:bg-primary" : "font-medium text-subtle-foreground",
                 )}
               >

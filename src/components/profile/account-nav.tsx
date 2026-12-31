@@ -15,6 +15,7 @@ import {
   Loader2,
   LogOut,
   MessageSquareText,
+  NotebookPen,
   MessagesSquare,
   ShieldCheck,
   UserCog,
@@ -39,6 +40,7 @@ interface NavItem {
 const ITEMS: NavItem[] = [
   { label: "Profile", icon: UserRound, href: "/profile" },
   { label: "Saved", icon: Bookmark, href: "/profile/saved" },
+  { label: "My notes", icon: NotebookPen, href: "/notes" },
   { label: "My project requests", icon: FileClock, href: "/projects/requests" },
   { label: "My Consultations", icon: BriefcaseBusiness, href: "/consultations" },
   { label: "Feedback", icon: MessageSquareText, href: "/feedback" },
@@ -68,9 +70,9 @@ export function AccountNav({ className }: { className?: string }) {
   const items = [
     ...ITEMS.slice(0, 1),
     ...(isSme(user) ? SME_ITEMS : []),
-    ...ITEMS.slice(1, 3),
+    ...ITEMS.slice(1, 4),
     ...(isAdmin(user) ? ADMIN_ITEMS : []),
-    ...ITEMS.slice(3),
+    ...ITEMS.slice(4),
   ];
 
   return (

@@ -17,116 +17,64 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { isApiError } from "@/lib/api/errors";
 import { isAdmin } from "@/lib/api/normalize";
 import { timeAgo } from "@/lib/format";
-import { cn } from "@/lib/utils";
-import type { Blog, BlogKind } from "@/types/blog";
-
-type Tab = "all" | "blogs" | "articles";
-const TABS: { value: Tab; label: string; kind: BlogKind | null }[] = [
-  { value: "all", label: "All", kind: null },
-  { value: "blogs", label: "IREG Blogs", kind: "BLOG" },
-  { value: "articles", label: "Articles", kind: "ARTICLE" },
-];
+import { newPostHref, POST_SECTION, type Blog, type BlogKind } from "@/types/blog";
 
 /**
- * Blogs & Articles: IREG's own blogs and articles from online sources in one feed, with tabs to
- * show just one type (`?type=blogs|articles`), search, and the admin "Create" actions.
+ * The Blogs or Articles page — each has its own nav tab. Lists that type's published posts
+ * (search kept in `?q=`), with the admin create action for that type and its drafts.
  */
-export function BlogsHome() {
+export function BlogsHome({ kind }: { kind: BlogKind }) {
+  const section = POST_SECTION[kind];
   const user = useCurrentUser();
   const admin = isAdmin(user);
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const urlQ = params.get("q") ?? "";
-  const tab: Tab = params.get("type") === "blogs" ? "blogs" : params.get("type") === "articles" ? "articles" : "all";
-  const tabKind = TABS.find((t) => t.value === tab)!.kind;
   const [draft, setDraft] = useState(urlQ);
   const q = useDebouncedValue(draft.trim(), 200);
   const blogs = useBlogs();
 
-  /** Keep `q` and `type` in the URL so filtered views can be shared and survive reloads. */
-  const go = (next: { q?: string; tab?: Tab }) => {
-    const sp = new URLSearchParams();
-    const nq = next.q ?? q;
-    const nt = next.tab ?? tab;
-    if (nt !== "all") sp.set("type", nt);
-    if (nq) sp.set("q", nq);
-    const qs = sp.toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-  };
-
   useEffect(() => {
     if (q === urlQ.trim()) return;
-    go({ q });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, urlQ]);
+    router.replace(q ? `${pathname}?q=${encodeURIComponent(q)}` : pathname, { scroll: false });
+  }, [q, urlQ, pathname, router]);
 
-  const counts = useMemo(() => {
-    const list = blogs.data ?? [];
-    return { all: list.length, blogs: list.filter((b) => b.kind === "BLOG").length, articles: list.filter((b) => b.kind === "ARTICLE").length };
-  }, [blogs.data]);
-
-  // The API returns every published blog in one list, so search is done here.
+  // The API returns every published post in one list (cached once for both pages), so the type
+  // filter and search happen here.
   const shown = useMemo(() => {
-    const list = (blogs.data ?? []).filter((b) => !tabKind || b.kind === tabKind);
+    const list = (blogs.data ?? []).filter((b) => b.kind === kind);
     if (!q) return list;
     const terms = q.toLowerCase().split(/\s+/);
     return list.filter((b) => {
       const hay = `${b.title} ${b.excerpt ?? ""} ${b.sourceName ?? ""} ${b.body}`.toLowerCase();
       return terms.every((t) => hay.includes(t));
     });
-  }, [blogs.data, q, tabKind]);
-  const noun = tab === "blogs" ? "blogs" : tab === "articles" ? "articles" : "posts";
-  const createKind = tab === "articles" ? "ARTICLE" : "BLOG";
-  const createHref = `/blogs/manage/new${createKind === "ARTICLE" ? "?kind=ARTICLE" : ""}`;
+  }, [blogs.data, q, kind]);
+  const noun = section.many;
+  const createHref = newPostHref(kind);
+  const CreateIcon = kind === "ARTICLE" ? Globe : Plus;
+  const createLabel = kind === "ARTICLE" ? "Add article" : "Write blog";
 
   return (
     <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight sm:text-[1.75rem]">Blogs &amp; Articles</h1>
-          <p className="mt-1 text-[15px] text-muted-foreground">
-            IREG&apos;s own blogs, plus real estate articles from around the web — each credited and linked to its source.
-          </p>
+          <h1 className="text-2xl font-extrabold tracking-tight sm:text-[1.75rem]">{section.title}</h1>
+          <p className="mt-1 text-[15px] text-muted-foreground">{section.description}</p>
         </div>
         {admin && (
-          <div className="flex gap-2 max-sm:hidden">
-            <Button asChild variant="outline">
-              <Link href="/blogs/manage/new?kind=ARTICLE">
-                <Globe /> Add article
-              </Link>
-            </Button>
-            <Button asChild>
-              <Link href="/blogs/manage/new">
-                <Plus /> Write blog
-              </Link>
-            </Button>
-          </div>
+          <Button asChild className="max-sm:hidden">
+            <Link href={createHref}>
+              <CreateIcon /> {createLabel}
+            </Link>
+          </Button>
         )}
-      </div>
-
-      <div role="tablist" aria-label="Show" className="flex flex-wrap gap-1.5">
-        {TABS.map((t) => (
-          <button
-            key={t.value}
-            role="tab"
-            type="button"
-            aria-selected={tab === t.value}
-            onClick={() => go({ tab: t.value })}
-            className={cn(
-              "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40",
-              tab === t.value ? "border-primary bg-primary text-white" : "border-border bg-white text-slate-600 hover:bg-secondary",
-            )}
-          >
-            {t.label}
-            {blogs.isSuccess && <span className="opacity-70">{counts[t.value]}</span>}
-          </button>
-        ))}
       </div>
 
       <form role="search" className="relative max-w-2xl" onSubmit={(e) => e.preventDefault()}>
         <label htmlFor="blog-search" className="sr-only">
-          Search blogs and articles
+          Search {noun}
         </label>
         <Search className="pointer-events-none absolute top-1/2 left-5 size-[18px] -translate-y-1/2 text-subtle-foreground" />
         <input
@@ -134,7 +82,7 @@ export function BlogsHome() {
           type="search"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="Search news — “RERA”, “Gurugram”…"
+          placeholder={section.searchPlaceholder}
           autoComplete="off"
           className="h-[52px] w-full rounded-[18px] border border-border bg-white pr-12 pl-12 text-base font-semibold shadow-[0_4px_12px_rgba(15,23,42,0.03)] outline-none placeholder:font-semibold placeholder:text-black/25 focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/15 [&::-webkit-search-cancel-button]:hidden"
         />
@@ -150,7 +98,7 @@ export function BlogsHome() {
         )}
       </form>
 
-      {admin && !q && <DraftsPanel />}
+      {admin && !q && <DraftsPanel kind={kind} />}
 
       {blogs.isPending ? (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -163,7 +111,7 @@ export function BlogsHome() {
         <Card className="flex flex-col items-center gap-3 px-6 py-12 text-center">
           <AlertCircle className="size-7 text-destructive" />
           <p className="text-sm text-muted-foreground">
-            {isApiError(blogs.error) ? blogs.error.message : "Couldn't load blogs and articles."}
+            {isApiError(blogs.error) ? blogs.error.message : `Couldn't load ${noun}.`}
           </p>
           <Button variant="outline" onClick={() => blogs.refetch()}>
             Try again
@@ -178,15 +126,17 @@ export function BlogsHome() {
           </Card>
         ) : (
           <Card className="flex flex-col items-center gap-3 px-6 py-14 text-center">
-            <Newspaper className="size-8 text-subtle-foreground" />
-            <p className="text-lg font-bold">
-              {tab === "blogs" ? "No IREG blogs yet" : tab === "articles" ? "No articles yet" : "Nothing here yet"}
-            </p>
-            <p className="text-sm text-muted-foreground">New posts will appear here once they&apos;re published.</p>
+            {kind === "ARTICLE" ? (
+              <Globe className="size-8 text-subtle-foreground" />
+            ) : (
+              <Newspaper className="size-8 text-subtle-foreground" />
+            )}
+            <p className="text-lg font-bold">No {noun} yet</p>
+            <p className="text-sm text-muted-foreground">{section.empty}</p>
             {admin && (
               <Button asChild className="mt-1">
                 <Link href={createHref}>
-                  <Plus /> {createKind === "ARTICLE" ? "Add the first article" : "Write the first blog"}
+                  <CreateIcon /> {kind === "ARTICLE" ? "Add the first article" : "Write the first blog"}
                 </Link>
               </Button>
             )}
@@ -197,7 +147,7 @@ export function BlogsHome() {
       )}
 
       {admin && (
-        <CreateFab href={createHref} label={createKind === "ARTICLE" ? "Add Article" : "Write Blog"} className="sm:hidden" />
+        <CreateFab href={createHref} label={kind === "ARTICLE" ? "Add Article" : "Write Blog"} className="sm:hidden" />
       )}
     </div>
   );
@@ -228,9 +178,10 @@ function BlogGrid({ blogs, featureFirst, q, noun }: { blogs: Blog[]; featureFirs
   );
 }
 
-/** Admin: drafts saved from this browser (there's no "list drafts" API yet). */
-function DraftsPanel() {
-  const drafts = useBlogDrafts();
+/** Admin: this type's drafts saved from this browser (there's no "list drafts" API yet). */
+function DraftsPanel({ kind }: { kind: BlogKind }) {
+  // Drafts saved before posts had a type count as blogs unless they credit a source.
+  const drafts = useBlogDrafts().filter((d) => (d.kind ?? (d.sourceUrl ? "ARTICLE" : "BLOG")) === kind);
   if (drafts.length === 0) return null;
   return (
     <Card className="grid grid-cols-1 gap-3 border-dashed p-4">

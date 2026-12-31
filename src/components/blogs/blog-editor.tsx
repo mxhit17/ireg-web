@@ -18,7 +18,7 @@ import { useBlog, useCreateBlog, usePublishBlog, useUpdateBlog } from "@/hooks/u
 import { blogDrafts } from "@/lib/blog-drafts";
 import { readingTime, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { BLOG_KIND_LABEL, type Blog, type BlogInput, type BlogKind, type BlogStatus } from "@/types/blog";
+import { BLOG_KIND_LABEL, POST_SECTION, postHref, type Blog, type BlogInput, type BlogKind, type BlogStatus } from "@/types/blog";
 
 type Errors = Partial<Record<keyof BlogInput, string>>;
 
@@ -71,7 +71,8 @@ function diff(a: BlogInput, b: BlogInput): Partial<BlogInput> {
   return out;
 }
 
-const articleHref = (b: Pick<Blog, "slug">) => `/blogs/${b.slug}`;
+/** The live page: /blogs/… for blogs, /articles/… for articles. */
+const articleHref = (b: Pick<Blog, "slug" | "kind">) => postHref(b);
 
 // ---------------------------------------------------------------------------
 // New blog (Figma "create-blog-screen")
@@ -91,7 +92,7 @@ export function NewBlogEditor({ initialKind = "BLOG" }: { initialKind?: BlogKind
     try {
       // The API always creates a DRAFT; publishing is a second call.
       const blog = await create.mutateAsync({ input: values, cover });
-      if (!blog) return router.push("/blogs");
+      if (!blog) return router.push(POST_SECTION[values.kind].path);
       if (status === "PUBLISHED") {
         try {
           const published = await publish.mutateAsync(blog.id);
@@ -169,7 +170,7 @@ export function EditBlogEditor({ id, slug }: { id: string; slug: string | null }
           backend offers an endpoint to list drafts.
         </p>
         <Button asChild variant="outline" className="mt-1">
-          <Link href="/blogs">Back to blogs</Link>
+          <Link href="/blogs">Back to Blogs</Link>
         </Button>
       </Card>
     );
@@ -264,7 +265,7 @@ function EditLoaded({ blog, onSaved }: { blog: Blog; onSaved: (b: Blog) => void 
           </>
         )}
       </EditorShell>
-      <DeleteBlogDialog open={confirmDelete} onOpenChange={setConfirmDelete} blog={blog} onDeleted={() => router.replace("/blogs")} />
+      <DeleteBlogDialog open={confirmDelete} onOpenChange={setConfirmDelete} blog={blog} onDeleted={() => router.replace(POST_SECTION[blog.kind ?? "BLOG"].path)} />
     </>
   );
 }
@@ -337,8 +338,8 @@ function EditorShell({
   return (
     <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6">
       <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-sm">
-        <Link href="/blogs" className="font-semibold text-primary hover:underline">
-          Blogs &amp; Articles
+        <Link href={POST_SECTION[values.kind].path} className="font-semibold text-primary hover:underline">
+          {POST_SECTION[values.kind].title}
         </Link>
         <ChevronRight className="size-4 text-subtle-foreground" />
         <span className="text-muted-foreground">{title}</span>

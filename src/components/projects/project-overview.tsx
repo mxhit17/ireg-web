@@ -9,6 +9,7 @@ import { RatingDialog } from "@/components/project-detail/rating-dialog";
 import { RatingsPanel } from "@/components/project-detail/ratings-panel";
 import { ShareButton } from "@/components/project-detail/share-button";
 import { SimilarProjects } from "@/components/project-detail/similar-projects";
+import { ProjectNotes } from "@/components/notes/project-notes";
 import { SaveButton } from "@/components/projects/project-card";
 import { RatingStars } from "@/components/projects/rating-stars";
 import { Card } from "@/components/ui/card";
@@ -128,17 +129,23 @@ export function ProjectOverview({ id }: { id: string }) {
         {p.description && <p className="text-[15px] leading-relaxed text-slate-700">{p.description}</p>}
       </div>
 
-      {/* ---- Sidebar (desktop) / after discussions (mobile) ---- */}
-      <aside className="order-last grid content-start gap-4 lg:sticky lg:top-24 lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
-        <RatingsPanel projectId={id} onRate={openRating} />
-        <Card className="grid gap-3 p-5 text-sm">
-          <p className="text-xs font-bold tracking-wider text-subtle-foreground uppercase">Project details</p>
-          <Fact label="Builder" value={p.builderName} />
-          <Fact
-            label="Address"
-            value={[p.location, p.locality, p.city, p.state].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(", ") || null}
-          />
-        </Card>
+      {/* ---- Sidebar (desktop) / after discussions (mobile) ----
+          The <aside> fills its grid area (rows 1–2) and the card sticks inside it, so it stops at the
+          end of the discussions instead of sliding over the "Similar projects" footer in row 3. */}
+      <aside className="order-last min-w-0 lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        {/* Scrolls on its own if it's taller than the screen, so nothing is cut off while sticky. */}
+        <div className="grid content-start gap-4 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:overscroll-contain lg:pb-1">
+          <RatingsPanel projectId={id} onRate={openRating} />
+          <Card className="grid gap-3 p-5 text-sm">
+            <p className="text-xs font-bold tracking-wider text-subtle-foreground uppercase">Project details</p>
+            <Fact label="Builder" value={p.builderName} />
+            <Fact
+              label="Address"
+              value={[p.location, p.locality, p.city, p.state].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(", ") || null}
+            />
+          </Card>
+          <ProjectNotes project={p} />
+        </div>
       </aside>
 
       {/* ---- Comment box + discussions ---- */}
