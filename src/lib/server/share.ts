@@ -16,7 +16,7 @@ import { toProjectSummary } from "@/lib/api/projects";
  */
 
 /** Same default as next.config.ts. */
-const API_URL = (process.env.IREG_API_URL ?? "https://ireg-v2-backend-production.up.railway.app/api").replace(/\/+$/, "");
+const API_URL = (process.env.IREG_API_URL ?? "https://ireg-v2-backend-production-c4d35e40.up.railway.app/api").replace(/\/+$/, "");
 
 export const SITE_NAME = "IREG";
 export const SITE_DESCRIPTION =

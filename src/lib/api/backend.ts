@@ -12,7 +12,7 @@ export { extractUser };
  */
 
 export const API_URL = (
-  process.env.IREG_API_URL ?? "https://ireg-v2-backend-production.up.railway.app/api"
+  process.env.IREG_API_URL ?? "https://ireg-v2-backend-production-c4d35e40.up.railway.app/api"
 ).replace(/\/+$/, "");
 
 export interface BackendResult<T = unknown> {
